@@ -164,40 +164,42 @@ export const ZAVODY: Zavod[] = [
   {
     id: "istria-gf-2027", nazev: "UCI Istria Gran Fondo",
     misto: "Umag", region: "Istra", zeme: "HR",
-    // coloursofistria.com (web akce) zve na 3. 4. 2027 a stejné datum mají
-    // i kalendáře série; jedna věta téže stránky ale píše "Saturday, 4 April"
-    // (sobota je 3. 4.) → zůstává k ověření
-    datum: "2027-04-03", overeno: "check", serie: "UCI Gran Fondo World Series",
+    // sobotu 3. 4. 2027 uvádí oficiální stránka závodu i kalendář série
+    // (ucigranfondoworldseries.com) a také coloursofistria.com; jedna věta tam
+    // píše "Saturday, 4 April", ale 4. 4. 2027 je neděle, takže jde o překlep
+    datum: "2027-04-03", overeno: "ok", serie: "UCI Gran Fondo World Series",
     // Převýšení se mezi zdroji (vesměs z roku 2026) rozchází:
     // 105 km 1 545–1 745 hm, 80 km 1 071–1 254 hm → zatím hm = null.
+    // Oficiální stránka píše jednou 105 km, jednou 112 km a 1 745 hm.
     trasy: [
       { nazev: "Medio Fondo", km: 80, hm: null },
       { nazev: "Gran Fondo", km: 105, hm: null },
     ],
     uzavirky: "nezname", startovne: null,
     web: "https://ucigranfondoworldseries.com/en/istria-gran-fondo/",
-    zdroj: "coloursofistria.com, 3sporta.com (vyhledávání 16. 11. 2026)",
+    zdroj: "ucigranfondoworldseries.com, coloursofistria.com (vyhledávání 28. 12. 2026)",
 
     /* ── rozšířená pole ── */
     distanceKm: 105,  // [uncertain] delší ze 2 tras
     startLocation: { city: "Umag", country: "HR" },
-    registrationDeadline: "2027-04-01",  // [uncertain] přihlášky do 1. 4. 2027 dle 3sporta.com
+    registrationDeadline: "2027-04-01",  // online do 1. 4. 2027 dle coloursofistria.com
     series: "UCI Gran Fondo World Series",
-    status: "provisional",  // [uncertain] odvozeno z overeno="check"
-    de: { zdroj: "coloursofistria.com, 3sporta.com (Websuche 16. 11. 2026)" },
-    it: { zdroj: "coloursofistria.com, 3sporta.com (ricerca web 16. 11. 2026)" },
+    status: "confirmed",  // [uncertain] odvozeno z overeno="ok"
+    de: { zdroj: "ucigranfondoworldseries.com, coloursofistria.com (Websuche 28. 12. 2026)" },
+    it: { zdroj: "ucigranfondoworldseries.com, coloursofistria.com (ricerca web 28. 12. 2026)" },
   },
   {
     id: "krk-2027", nazev: "Krk Granfondo",
     misto: "Punat (Krk)", region: "Primorsko-goranska županija", zeme: "HR",
-    // 4. ročník; program pořadatele uvádí sobotu 24. 4. 2027, start 10:00,
-    // jeden nadpis na webu ale 17. 4. 2027 → k ověření
+    // 4. ročník; web pořadatele si odporuje (stav 28. 12. 2026): program má
+    // sobotu 24. 4. 2027, start 10:00, výdej čísel 23. a 24. 4.; úvodní stránka,
+    // pravidla a přihlášky na raceresult.com ale 17. 4. 2027 → k ověření
     datum: "2027-04-24", overeno: "check", serie: null,
     trasy: [{ nazev: "82 km", km: 82, hm: 1320 }],  // [uncertain] hm jen z cycloworld.cc
     uzavirky: "nezname",
     startovne: "65 € do 5. 4. 2027 → 70 € do 16. 4. 2027 · limit 600",
     web: "https://krkgranfondo.com",
-    zdroj: "krkgranfondo.com (vyhledávání 21. 10. 2026)",
+    zdroj: "krkgranfondo.com (uvádí 24. 4. i 17. 4.; vyhledávání 28. 12. 2026)",
 
     /* ── rozšířená pole ── */
     distanceKm: 82,
@@ -210,11 +212,11 @@ export const ZAVODY: Zavod[] = [
     status: "provisional",  // [uncertain] odvozeno z overeno="check"
     de: {
       startovne: "65 € bis 5. 4. 2027 → 70 € bis 16. 4. 2027 · Limit 600",
-      zdroj: "krkgranfondo.com (Websuche 21. 10. 2026)",
+      zdroj: "krkgranfondo.com (nennt 24. 4. und 17. 4.; Websuche 28. 12. 2026)",
     },
     it: {
       startovne: "65 € fino al 5. 4. 2027 → 70 € fino al 16. 4. 2027 · limite 600",
-      zdroj: "krkgranfondo.com (ricerca web 21. 10. 2026)",
+      zdroj: "krkgranfondo.com (indica sia 24. 4. sia 17. 4.; ricerca web 28. 12. 2026)",
     },
   },
   {
@@ -243,6 +245,49 @@ export const ZAVODY: Zavod[] = [
     sourceUrl: "https://www.neusiedlersee-radmarathon.com/radmarathon/ausschreibung.html",  // [uncertain] z výpisu vyhledávání, nenačteno
     de: { zdroj: "neusiedlersee-radmarathon.com (Ausschreibung 2027)" },
     it: { zdroj: "neusiedlersee-radmarathon.com (regolamento 2027)" },
+  },
+  {
+    id: "letape-rovinata-2027", nazev: "L'Etape Czech Republic — Rovinatá etapa",
+    misto: "Pardubice", region: "Pardubický kraj", zeme: "CZ",
+    // Z října se přesunula na květen. Termín a krátkou trasu uvádí registrace
+    // pořadatele, start je na náměstí Republiky. V tisku se závod jmenuje
+    // i "L'Etape Pardubice by Tour de France". (vyhledávání 28. 12. 2026)
+    datum: "2027-05-08", overeno: "ok",
+    serie: "L'Etape by Tour de France",
+    // převýšení (a délka dlouhé trasy, "110 až 112 km") jen z orlicky.net
+    trasy: [
+      { nazev: "Krátká", km: 66, hm: 212 },   // [uncertain] hm
+      { nazev: "Dlouhá", km: 110, hm: 450 },  // [uncertain] km i hm
+    ],
+    uzavirky: "plna",
+    // cenu dlouhé trasy výpis registrace neuváděl
+    startovne: "2 990 Kč (66 km)",
+    web: "https://www.letapeczech.cz",
+    zdroj: "letapeczech.cz (registrace), orlicky.net (převýšení), vyhledávání 28. 12. 2026",
+
+    /* ── rozšířená pole ── */
+    distanceKm: 110,  // [uncertain]
+    elevationM: 450,  // [uncertain]
+    profile: "flat",  // [uncertain] odvozeno z hm/km = 4.1
+    startTime: "10:30",  // [uncertain] dlouhá trasa ve vlnách do 10:57, krátká od 11:45 (orlicky.net)
+    startLocation: { city: "Pardubice", country: "CZ" },
+    entryFee: "2 990 Kč (66 km)",
+    registrationUrl: "https://www.letapeczech.cz/registrace/krok1/",  // [uncertain] z výpisu vyhledávání, nenačteno
+    series: "L'Etape by Tour de France",
+    status: "confirmed",  // [uncertain] odvozeno z overeno="ok"
+    sourceUrl: "https://www.letapeczech.cz/registrace/krok1/",  // [uncertain] z výpisu vyhledávání, nenačteno
+    de: {
+      nazev: "L'Etape Czech Republic — Flache Etappe",
+      region: "Region Pardubice",
+      zdroj: "letapeczech.cz (Anmeldung), orlicky.net (Höhenmeter), Websuche 28. 12. 2026",
+      trasy: ["Kurz", "Lang"],
+    },
+    it: {
+      nazev: "L'Etape Czech Republic — Tappa pianeggiante",
+      region: "Regione di Pardubice",
+      zdroj: "letapeczech.cz (iscrizioni), orlicky.net (dislivello), ricerca web 28. 12. 2026",
+      trasy: ["Corto", "Lungo"],
+    },
   },
   {
     id: "imst-2027", nazev: "Imster Radmarathon",
@@ -702,6 +747,45 @@ export const ZAVODY: Zavod[] = [
     it: { zdroj: "arberradmarathon.de (ricerca web 21. 10. 2026)" },
   },
   {
+    id: "thayarunde-2027", nazev: "Thayarunde Radmarathon",
+    misto: "Waidhofen an der Thaya", region: "Niederösterreich", zeme: "AT",
+    // 4. ročník, start a cíl u bývalého nádraží; na sobotu 24. 7. pořadatel
+    // chystá doprovodný program. Údaje jsou z jeho stránky, ale přes výpis
+    // vyhledávání (28. 12. 2026), přímo ji odsud načíst nešlo.
+    datum: "2027-07-25", overeno: "ok", serie: "Austria Top Tour",
+    // pořadatel píše u obou tras "ca."; 75 km je v roce 2027 poprvé
+    trasy: [
+      { nazev: "75 km", km: 75, hm: 800 },
+      { nazev: "100 km", km: 100, hm: 1200 },
+    ],
+    uzavirky: "provoz",  // pořadatel: trať není uzavřená, platí StVO
+    // stejné pro obě trasy; 49 € platilo do 8. 11. 2026
+    startovne: "59 € do 31. 12. 2026 → 75 € do 31. 5. 2027 → 89 € do 21. 7. 2027 → 99 € při dohlášce",
+    web: "https://www.thayarunde.eu/radmarathon/",
+    zdroj: "thayarunde.eu (vyhledávání 28. 12. 2026)",
+
+    /* ── rozšířená pole ── */
+    distanceKm: 100,
+    elevationM: 1200,
+    profile: "hilly",  // [uncertain] odvozeno z hm/km = 12.0
+    startTime: "09:00",
+    startLocation: { city: "Waidhofen an der Thaya", country: "AT" },
+    entryFee: "59 € do 31. 12. 2026 → 75 € do 31. 5. 2027 → 89 € do 21. 7. 2027 → 99 € při dohlášce",
+    registrationDeadline: "2027-07-21",  // online; dohláška do 60 minut před startem
+    organizer: "Zukunftsraum Thayaland",
+    series: "Austria Top Tour",
+    status: "confirmed",  // [uncertain] odvozeno z overeno="ok"
+    sourceUrl: "https://www.thayarunde.eu/radmarathon/",
+    de: {
+      startovne: "59 € bis 31. 12. 2026 → 75 € bis 31. 5. 2027 → 89 € bis 21. 7. 2027 → 99 € bei Nachnennung",
+      zdroj: "thayarunde.eu (Websuche 28. 12. 2026)",
+    },
+    it: {
+      startovne: "59 € fino al 31. 12. 2026 → 75 € fino al 31. 5. 2027 → 89 € fino al 21. 7. 2027 → 99 € per iscrizione tardiva",
+      zdroj: "thayarunde.eu (ricerca web 28. 12. 2026)",
+    },
+  },
+  {
     id: "arlberg-2027", nazev: "Arlberg Giro",
     misto: "St. Anton am Arlberg", region: "Tirol", zeme: "AT",
     // termín z arlberg-giro.com; přihlášky otevřeny 15. 9. 2026,
@@ -777,31 +861,37 @@ export const ZAVODY: Zavod[] = [
   {
     id: "sauwald-2027", nazev: "SauwaldGiro",
     misto: "Sauwald", region: "Oberösterreich", zeme: "AT",
-    // Termín odvozen z odpočtu na sauwaldgiro.at: 28. 9. 2026 kolem poledne
-    // ukazoval "334 Tage 20 Stunden" → neděle 29. 8. 2027 dopoledne
-    // (28. 8. by vyšlo jen s odpočtem z 27. 9.). Datum pořadatel výslovně
-    // nezveřejnil, proto "check". Ročník 2026 byl také v neděli (30. 8.).
-    datum: "2027-08-29", overeno: "check", serie: null,
-    // km/hm dle sauwaldgiro.at; zdroj značí trasy jako Route A / Route B
+    // termín, trasy, starty i ceny dle sauwaldgiro.at (vyhledávání 28. 12. 2026)
+    datum: "2027-08-29", overeno: "ok", serie: null,
+    // pořadatel značí trasy jako Strecke A / Strecke B
     trasy: [
-      { nazev: "Runde A", km: 105, hm: 1600 },  // [uncertain]
-      { nazev: "Runde B", km: 61, hm: 900 },    // [uncertain]
+      { nazev: "Runde A", km: 105, hm: 1600 },
+      { nazev: "Runde B", km: 61, hm: 900 },
     ],
-    uzavirky: "nezname", startovne: null,
+    uzavirky: "nezname",
+    // stejné pro obě trasy, podle dne přihlášení a zaplacení
+    startovne: "45 € od 1. 4. 2027 → 50 € od 1. 6. 2027 → 55 € od 1. 8. 2027 → 65 € od 24. 8. 2027",
     web: "https://www.sauwaldgiro.at",
-    zdroj: "sauwaldgiro.at (odpočet do startu, 28. 9. 2026); startovné zatím neuvedeno",
+    zdroj: "sauwaldgiro.at (vyhledávání 28. 12. 2026)",
 
     /* ── rozšířená pole ── */
-    distanceKm: 105,   // [uncertain] delší ze 2 tras
-    elevationM: 1600,  // [uncertain]
+    distanceKm: 105,
+    elevationM: 1600,
     profile: "hilly",  // [uncertain] odvozeno z hm/km = 15.2
+    startTime: "08:45",  // trasa A; trasa B 9:00
     // pořadatel uvádí jako místo startu St. Roman bei Schärding v Innviertelu
     startLocation: { city: "St. Roman bei Schärding", country: "AT" },
-    status: "provisional",  // [uncertain] odvozeno z overeno="check"
+    entryFee: "45 € od 1. 4. 2027 → 50 € od 1. 6. 2027 → 55 € od 1. 8. 2027 → 65 € od 24. 8. 2027",
+    registrationDeadline: "2027-08-26",  // online; na místě do 15 minut před startem
+    status: "confirmed",  // [uncertain] odvozeno z overeno="ok"
     sourceUrl: "https://www.sauwaldgiro.at",  // [uncertain] domovská stránka pořadatele
-    de: { zdroj: "sauwaldgiro.at (Countdown bis zum Start, 28. 9. 2026); Startgeld noch nicht angegeben" },
+    de: {
+      startovne: "45 € ab 1. 4. 2027 → 50 € ab 1. 6. 2027 → 55 € ab 1. 8. 2027 → 65 € ab 24. 8. 2027",
+      zdroj: "sauwaldgiro.at (Websuche 28. 12. 2026)",
+    },
     it: {
-      zdroj: "sauwaldgiro.at (conto alla rovescia alla partenza, 28. 9. 2026); quota d'iscrizione non ancora indicata",
+      startovne: "45 € dal 1. 4. 2027 → 50 € dal 1. 6. 2027 → 55 € dal 1. 8. 2027 → 65 € dal 24. 8. 2027",
+      zdroj: "sauwaldgiro.at (ricerca web 28. 12. 2026)",
     },
   },
   {
@@ -873,14 +963,15 @@ export const ZAVODY: Zavod[] = [
   {
     id: "kotl-2027", nazev: "King of the Lake",
     misto: "Schörfling am Attersee", region: "Oberösterreich", zeme: "AT",
-    // pořadatel uvádí termín jako předběžný (vždy 3. sobota v září)
+    // pořadatel uvádí termín i 28. 12. 2026 jen jako předběžný
+    // ("voraussichtlich 18.09.2027", obvykle 3. sobota v září)
     datum: "2027-09-18", overeno: "check", serie: null,
     // časovka jednotlivců kolem Attersee, start po jednom
     trasy: [{ nazev: "Okruh kolem Attersee", km: 47.2, hm: 280 }],  // [uncertain]
     uzavirky: "plna",  // [uncertain] dle spoferan.com je silnice kolem jezera zcela uzavřená
     startovne: null,
     web: "https://www.kotl.at",
-    zdroj: "kotl.at (předběžný termín), spoferan.com (trasa), vyhledávání 27. 9. 2026",
+    zdroj: "kotl.at (předběžný termín, stav 28. 12. 2026), spoferan.com (trasa)",
 
     /* ── rozšířená pole ── */
     distanceKm: 47.2,  // [uncertain]
@@ -892,11 +983,11 @@ export const ZAVODY: Zavod[] = [
     sourceUrl: "https://www.kotl.at",  // [uncertain] domovská stránka pořadatele
     format: "time-trial",
     de: {
-      zdroj: "kotl.at (vorläufiger Termin), spoferan.com (Strecke), Websuche 27. 9. 2026",
+      zdroj: "kotl.at (vorläufiger Termin, Stand 28. 12. 2026), spoferan.com (Strecke)",
       trasy: ["Runde um den Attersee"],
     },
     it: {
-      zdroj: "kotl.at (data provvisoria), spoferan.com (percorso), ricerca web 27. 9. 2026",
+      zdroj: "kotl.at (data provvisoria, al 28. 12. 2026), spoferan.com (percorso)",
       trasy: ["Giro dell'Attersee"],
     },
   },
@@ -954,40 +1045,6 @@ export const ZAVODY: Zavod[] = [
     sourceUrl: "https://www.zadargranfondo.com/hr/registriraj-se-zadargranfondo/",  // [uncertain] z výpisu vyhledávání, nenačteno
     de: { zdroj: "zadargranfondo.com (Websuche 16. 11. 2026); Strecken laut Ausgabe 2026" },
     it: { zdroj: "zadargranfondo.com (ricerca web 16. 11. 2026); percorsi secondo l'edizione 2026" },
-  },
-
-  // ─── 2027, termín zatím nevyhlášen ───────────────────────────────
-  {
-    id: "letape-rovinata-2027", nazev: "L'Etape Czech Republic — Rovinatá etapa",
-    misto: "Pardubicko", region: "Pardubický kraj", zeme: "CZ",
-    datum: null, odhadMesic: "2027-10", overeno: "tbc",
-    serie: "L'Etape by Tour de France",
-    trasy: [{ nazev: "Hlavní trasa", km: 111, hm: 300 }],
-    uzavirky: "plna", startovne: null,
-    web: "https://www.letapeczech.cz",
-    zdroj: "ročník 2026 pro orientaci",
-
-    /* ── rozšířená pole ── */
-    distanceKm: 111,
-    elevationM: 300,
-    profile: "flat",  // [uncertain] odvozeno z hm/km = 2.7
-    startLocation: { city: "Pardubicko", country: "CZ" },
-    series: "L'Etape by Tour de France",
-    status: "provisional",  // [uncertain] odvozeno z overeno="tbc"
-    de: {
-      nazev: "L'Etape Czech Republic — Flache Etappe",
-      misto: "Umgebung von Pardubice",
-      region: "Region Pardubice",
-      zdroj: "Ausgabe 2026 zur Orientierung",
-      trasy: ["Hauptstrecke"],
-    },
-    it: {
-      nazev: "L'Etape Czech Republic — Tappa pianeggiante",
-      misto: "Dintorni di Pardubice",
-      region: "Regione di Pardubice",
-      zdroj: "edizione 2026 come riferimento",
-      trasy: ["Percorso principale"],
-    },
   },
 ];
 
