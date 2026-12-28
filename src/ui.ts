@@ -72,6 +72,12 @@ export function nezlomit(text: string): string {
   return text.replace(/(\d\.?) (?=\d|km\b|€|Kč)/g, "$1\u00a0");
 }
 
+/** Dlouhá složenina se smí v úzkém sloupci zalomit: „Dolomitenrad-rundfahrt",
+    „Bayerwald-runde". */
+export function zalomitelny(nazev: string): string {
+  return nazev.replace(/(\p{L}{8,})(rundfahrt|runde)/u, "$1\u00ad$2");
+}
+
 /** 'YYYY-MM-DD' → '9. 6. 2027'. */
 export function datumSlovy(datum: string): string {
   const [rok, mesic, den] = datum.split("-").map(Number);

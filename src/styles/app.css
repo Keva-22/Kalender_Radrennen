@@ -750,6 +750,8 @@ small {
   display: grid;
   grid-row: 1 / 4;
   grid-template-rows: subgrid;
+  /* slovo širší než sloupec přesahuje na obě strany stejně */
+  justify-content: center;
   text-align: center;
 }
 

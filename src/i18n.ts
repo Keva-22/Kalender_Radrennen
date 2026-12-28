@@ -265,7 +265,7 @@ const IT: Texty = {
   ],
   dnyZkratky: ["dom", "lun", "mar", "mer", "gio", "ven", "sab"],
   profily: {
-    rovina: "pianeggiante",
+    rovina: "pianeg\u00adgiante", // pod trasou se na telefonu smí rozdělit
     zvlnena: "ondulato",
     kopcovita: "collinare",
     horska: "montagna",

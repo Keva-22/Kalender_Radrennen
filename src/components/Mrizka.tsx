@@ -1,5 +1,5 @@
 import type { Zavod } from "../types";
-import { cislo, nejdelsiTrasa } from "../ui";
+import { cislo, nejdelsiTrasa, zalomitelny } from "../ui";
 import { useTexty } from "../i18n";
 import { dnesniDatum, jeBudouci } from "../prihlasky";
 import { HoryTras } from "./HoryTras";
@@ -9,9 +9,6 @@ import { HoryTras } from "./HoryTras";
    všední den, dostane jeho sloupec v tom měsíci taky plnou šířku. */
 
 const VIKEND = [5, 6]; // pondělí = 0
-
-/** Dlouhá složenina se smí v úzkém sloupci zalomit („Dolomitenrad-rundfahrt"). */
-const zalomitelny = (nazev: string) => nazev.replace(/(\p{L}{8,})(rundfahrt)/u, "$1\u00ad$2");
 
 interface Props {
   zavody: Zavod[];
