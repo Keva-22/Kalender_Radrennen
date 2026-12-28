@@ -191,15 +191,16 @@ export const ZAVODY: Zavod[] = [
   {
     id: "krk-2027", nazev: "Krk Granfondo",
     misto: "Punat (Krk)", region: "Primorsko-goranska županija", zeme: "HR",
-    // 4. ročník; web pořadatele si odporuje (stav 28. 12. 2026): program má
-    // sobotu 24. 4. 2027, start 10:00, výdej čísel 23. a 24. 4.; úvodní stránka,
-    // pravidla a přihlášky na raceresult.com ale 17. 4. 2027 → k ověření
-    datum: "2027-04-24", overeno: "check", serie: null,
+    // 4. ročník; 17. 4. 2027 potvrzeno uživatelem (28. 12. 2026), odpočet do
+    // startu od něj vychází na 17. 4. v 10:00. Stejný den mají registrace
+    // a pravidla pořadatele i raceresult.com, na jeho webu je ale místy ještě 24. 4.
+    datum: "2027-04-17", overeno: "ok", serie: null,
     trasy: [{ nazev: "82 km", km: 82, hm: 1320 }],  // [uncertain] hm jen z cycloworld.cc
     uzavirky: "nezname",
-    startovne: "65 € do 5. 4. 2027 → 70 € do 16. 4. 2027 · limit 600",
+    // stupeň 70 € je jen na úvodní stránce, ostatní i na stránce registrace
+    startovne: "49 € do 31. 12. 2026 → 55 € do 30. 1. 2027 → 59 € do 14. 3. 2027 → 65 € do 5. 4. 2027 → 70 € do 16. 4. 2027 · limit 600",
     web: "https://krkgranfondo.com",
-    zdroj: "krkgranfondo.com (uvádí 24. 4. i 17. 4.; vyhledávání 28. 12. 2026)",
+    zdroj: "krkgranfondo.com (vyhledávání 28. 12. 2026)",
 
     /* ── rozšířená pole ── */
     distanceKm: 82,
@@ -207,16 +208,16 @@ export const ZAVODY: Zavod[] = [
     profile: "hilly",  // [uncertain] odvozeno z hm/km = 16.1
     startTime: "10:00",  // [uncertain] z programu ve výpisu vyhledávání
     startLocation: { city: "Punat", country: "HR" },
-    entryFee: "65 € do 5. 4. 2027 → 70 € do 16. 4. 2027 · limit 600",
+    entryFee: "49 € do 31. 12. 2026 → 55 € do 30. 1. 2027 → 59 € do 14. 3. 2027 → 65 € do 5. 4. 2027 → 70 € do 16. 4. 2027 · limit 600",
     registrationDeadline: "2027-04-16",
-    status: "provisional",  // [uncertain] odvozeno z overeno="check"
+    status: "confirmed",  // [uncertain] odvozeno z overeno="ok"
     de: {
-      startovne: "65 € bis 5. 4. 2027 → 70 € bis 16. 4. 2027 · Limit 600",
-      zdroj: "krkgranfondo.com (nennt 24. 4. und 17. 4.; Websuche 28. 12. 2026)",
+      startovne: "49 € bis 31. 12. 2026 → 55 € bis 30. 1. 2027 → 59 € bis 14. 3. 2027 → 65 € bis 5. 4. 2027 → 70 € bis 16. 4. 2027 · Limit 600",
+      zdroj: "krkgranfondo.com (Websuche 28. 12. 2026)",
     },
     it: {
-      startovne: "65 € fino al 5. 4. 2027 → 70 € fino al 16. 4. 2027 · limite 600",
-      zdroj: "krkgranfondo.com (indica sia 24. 4. sia 17. 4.; ricerca web 28. 12. 2026)",
+      startovne: "49 € fino al 31. 12. 2026 → 55 € fino al 30. 1. 2027 → 59 € fino al 14. 3. 2027 → 65 € fino al 5. 4. 2027 → 70 € fino al 16. 4. 2027 · limite 600",
+      zdroj: "krkgranfondo.com (ricerca web 28. 12. 2026)",
     },
   },
   {
@@ -247,11 +248,11 @@ export const ZAVODY: Zavod[] = [
     it: { zdroj: "neusiedlersee-radmarathon.com (regolamento 2027)" },
   },
   {
-    id: "letape-rovinata-2027", nazev: "L'Etape Czech Republic — Rovinatá etapa",
+    id: "letape-rovinata-2027", nazev: "L'Etape Pardubice",
     misto: "Pardubice", region: "Pardubický kraj", zeme: "CZ",
-    // Z října se přesunula na květen. Termín a krátkou trasu uvádí registrace
-    // pořadatele, start je na náměstí Republiky. V tisku se závod jmenuje
-    // i "L'Etape Pardubice by Tour de France". (vyhledávání 28. 12. 2026)
+    // Do roku 2026 "Rovinatá etapa"; pořadatel nově rozlišuje závody podle místa
+    // startu. id zůstává kvůli odkazům a přihláškám. Z října se závod přesunul
+    // na květen, start je na náměstí Republiky. (vyhledávání 28. 12. 2026)
     datum: "2027-05-08", overeno: "ok",
     serie: "L'Etape by Tour de France",
     // převýšení (a délka dlouhé trasy, "110 až 112 km") jen z orlicky.net
@@ -277,13 +278,11 @@ export const ZAVODY: Zavod[] = [
     status: "confirmed",  // [uncertain] odvozeno z overeno="ok"
     sourceUrl: "https://www.letapeczech.cz/registrace/krok1/",  // [uncertain] z výpisu vyhledávání, nenačteno
     de: {
-      nazev: "L'Etape Czech Republic — Flache Etappe",
       region: "Region Pardubice",
       zdroj: "letapeczech.cz (Anmeldung), orlicky.net (Höhenmeter), Websuche 28. 12. 2026",
       trasy: ["Kurz", "Lang"],
     },
     it: {
-      nazev: "L'Etape Czech Republic — Tappa pianeggiante",
       region: "Regione di Pardubice",
       zdroj: "letapeczech.cz (iscrizioni), orlicky.net (dislivello), ricerca web 28. 12. 2026",
       trasy: ["Corto", "Lungo"],
@@ -515,46 +514,49 @@ export const ZAVODY: Zavod[] = [
     },
   },
   {
-    id: "letape-kopcovita-2027", nazev: "L'Etape Czech Republic — Kopcovitá etapa",
+    id: "letape-kopcovita-2027", nazev: "L'Etape Praha",
     misto: "Praha a okolí", region: "Praha", zeme: "CZ",
-    // termín, trasy a ceny z přihlašovací stránky pořadatele (od uživatele, 28. 9. 2026)
+    // dříve "Kopcovitá etapa"; id zůstává kvůli odkazům a přihláškám
+    // termín a ceny z přihlašovací stránky pořadatele (od uživatele, 28. 9. 2026)
     datum: "2027-06-19", overeno: "ok",
     serie: "L'Etape by Tour de France",
-    // Převýšení tras 2027 zatím nezveřejněno. Trasy jsou jiné než v roce 2026
-    // (58 km / 450 hm, 105 km / 1200 hm, 135 km / 1700 hm), proto hm = null.
+    // Délky a převýšení ze stránky pořadatele pro rok 2027 (vyhledávání
+    // 28. 12. 2026); start i cíl na Pankráci. Přihlašovací stránka uvádí jen
+    // přibližné délky 60, 100 a 130 km.
     trasy: [
-      { nazev: "Krátká", km: 60, hm: null },
-      { nazev: "Střední", km: 100, hm: null },
-      { nazev: "Dlouhá", km: 130, hm: null },
+      { nazev: "Krátká", km: 68.9, hm: 694 },
+      { nazev: "Střední", km: 102.6, hm: 1236 },
+      { nazev: "Dlouhá", km: 131.6, hm: 1661 },
     ],
     uzavirky: "plna",
     // ceny k 28. 9. 2026; kapacita krátké trasy 600, dlouhé 800, střední vyprodaná
-    startovne: "2 990 Kč (60 km) · 3 890 Kč (100 km, vyprodáno) · 4 190 Kč (130 km)",
+    startovne: "2 990 Kč (krátká) · 3 890 Kč (střední, vyprodáno) · 4 190 Kč (dlouhá)",
     web: "https://www.letapeczech.cz",
-    zdroj: "letapeczech.cz (registrace, 28. 9. 2026)",
+    zdroj: "letapeczech.cz (ceny 28. 9. 2026, trasy z vyhledávání 28. 12. 2026)",
 
     /* ── rozšířená pole ── */
-    distanceKm: 130,  // [uncertain] nejdelší ze 3 tras; převýšení zatím neznámé
+    distanceKm: 131.6,  // [uncertain] nejdelší ze 3 tras
+    elevationM: 1661,  // [uncertain] nejdelší ze 3 tras
+    profile: "hilly",  // [uncertain] odvozeno z hm/km = 12.6
+    startTime: "11:00",  // [uncertain] dlouhá; střední 12:00, krátká 13:00
     startLocation: { city: "Praha", country: "CZ" },
-    entryFee: "2 990 Kč (60 km) · 3 890 Kč (100 km, vyprodáno) · 4 190 Kč (130 km)",
+    entryFee: "2 990 Kč (krátká) · 3 890 Kč (střední, vyprodáno) · 4 190 Kč (dlouhá)",
     series: "L'Etape by Tour de France",
     status: "confirmed",  // [uncertain] odvozeno z overeno="ok"
     lastVerified: "2026-09-28",
-    sourceUrl: "https://www.letapeczech.cz",
+    sourceUrl: "https://www.letapeczech.cz/l-etape-praha-by-tour-de-france-2027/",  // [uncertain] z výpisu vyhledávání, nenačteno
     de: {
-      nazev: "L'Etape Czech Republic — Hügelige Etappe",
       misto: "Prag und Umgebung",
       region: "Prag",
-      startovne: "2 990 Kč (60 km) · 3 890 Kč (100 km, ausgebucht) · 4 190 Kč (130 km)",
-      zdroj: "letapeczech.cz (Anmeldung, 28. 9. 2026)",
+      startovne: "2 990 Kč (kurz) · 3 890 Kč (mittel, ausgebucht) · 4 190 Kč (lang)",
+      zdroj: "letapeczech.cz (Preise 28. 9. 2026, Strecken Websuche 28. 12. 2026)",
       trasy: ["Kurz", "Mittel", "Lang"],
     },
     it: {
-      nazev: "L'Etape Czech Republic — Tappa collinare",
       misto: "Praga e dintorni",
       region: "Praga",
-      startovne: "2 990 Kč (60 km) · 3 890 Kč (100 km, esaurito) · 4 190 Kč (130 km)",
-      zdroj: "letapeczech.cz (iscrizioni, 28. 9. 2026)",
+      startovne: "2 990 Kč (corto) · 3 890 Kč (medio, esaurito) · 4 190 Kč (lungo)",
+      zdroj: "letapeczech.cz (quote 28. 9. 2026, percorsi da ricerca web 28. 12. 2026)",
       trasy: ["Corto", "Medio", "Lungo"],
     },
   },
@@ -989,6 +991,42 @@ export const ZAVODY: Zavod[] = [
     it: {
       zdroj: "kotl.at (data provvisoria, al 28. 12. 2026), spoferan.com (percorso)",
       trasy: ["Giro dell'Attersee"],
+    },
+  },
+  {
+    id: "letape-prachatice-2027", nazev: "L'Etape Prachatice",
+    misto: "Prachatice", region: "Jihočeský kraj", zeme: "CZ",
+    // úterý, státní svátek; start na Velkém náměstí, cíl u rozhledny na Libíně
+    datum: "2027-09-28", overeno: "ok", serie: "L'Etape by Tour de France",
+    // časovka jednotlivců, start po jednom
+    trasy: [{ nazev: "Horská časovka", km: 18, hm: 631 }],
+    uzavirky: "plna",  // [uncertain] tisk to píše o celé sérii 2027, ne zvlášť o Prachaticích
+    startovne: "1 490 Kč · limit 500 startujících",
+    web: "https://www.letapeczech.cz",
+    zdroj: "letapeczech.cz (vyhledávání 28. 12. 2026)",
+
+    /* ── rozšířená pole ── */
+    distanceKm: 18,
+    elevationM: 631,
+    profile: "mountain",  // [uncertain] odvozeno z hm/km = 35.1
+    startLocation: { city: "Prachatice", country: "CZ" },
+    entryFee: "1 490 Kč · limit 500 startujících",
+    registrationUrl: "https://www.letapeczech.cz/registrace/krok1/",  // [uncertain] z výpisu vyhledávání, nenačteno
+    series: "L'Etape by Tour de France",
+    status: "confirmed",  // [uncertain] odvozeno z overeno="ok"
+    sourceUrl: "https://www.letapeczech.cz/registrace/krok1/",  // [uncertain] z výpisu vyhledávání, nenačteno
+    format: "time-trial",
+    de: {
+      region: "Südböhmen",
+      startovne: "1 490 Kč · Limit 500 Starter",
+      zdroj: "letapeczech.cz (Websuche 28. 12. 2026)",
+      trasy: ["Bergzeitfahren"],
+    },
+    it: {
+      region: "Boemia Meridionale",
+      startovne: "1 490 Kč · limite 500 partenti",
+      zdroj: "letapeczech.cz (ricerca web 28. 12. 2026)",
+      trasy: ["Cronoscalata"],
     },
   },
   {
