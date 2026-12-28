@@ -334,6 +334,12 @@ small {
   display: block;
 }
 
+/* na hory se dá jen klikat, klávesnice má seznam; bez tohohle by prohlížeč
+   po kliknutí kreslil kolem hory nebo jména černý rámeček */
+.hory a:focus {
+  outline: 0;
+}
+
 .hora {
   transform-box: fill-box;
   transform-origin: 50% 100%;
