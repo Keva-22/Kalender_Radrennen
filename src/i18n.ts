@@ -11,84 +11,94 @@ export type Jazyk = "cs" | "de" | "it";
 export interface Texty {
   htmlLang: string;
   titulekStranky: string;
-  znacka: string;
-  nadpis1: string;
-  nadpis2: string;
-  popis: string;
+  nadpis: string;
+  navod: string;          // jak číst hory v hlavičce
+  nejblizsi: string;
+  zaDni: (dni: number) => string;
+  navKalendar: string;
+  navPrihlasky: string;
   vyberJazyka: string;
-  vse: string;
+  vyberSezony: string;
+  vyberZeme: string;
+  vyberPohledu: string;
+  vseZeme: string;
   seznam: string;
   kalendar: string;
   prazdno: string;
-  legenda: string;
+  rozsah: string;         // tři odstavce v patičce
+  stupne: string;
   poznamka: string;
   pocetZavodu: (pocet: number) => string;
-  bezTerminu: (pocet: number) => string;
+  mesiceNadpis: string;
   mesice: string[];
+  mesiceZkratky: string[];
   dnyZkratky: string[];   // indexováno podle Date.getDay(), neděle = 0
-  dnyMrizka: string[];    // pondělí až neděle
   profily: Record<KlicProfilu, string>;
   uzavirky: Record<Uzavirky, string>;
   uzavreno: string;
   casovka: string;
-  nedoplneno: string;
-  tbc: string;
-  sloupecTrasa: string;
-  sloupecKm: string;
-  sloupecHm: string;
-  sloupecProfil: string;
+  probehlo: string;
+  terminKOvereni: string;
+  bezTerminu: string;
   jednotkaHm: string;
+  hmNezname: string;
+  kmNezname: string;
+  takeTrasy: (delky: string) => string;
+  vybranyZavod: string;
   trasyNedoplneny: string;
   silnice: string;
   startovne: string;
+  potom: string;          // mezi cenovými stupni: „do 31. 12. 65 €, potom 70 €"
   uzaverkaPrihlasek: string;
-  oficialniWeb: string;
+  nedoplneno: string;
+  webZavodu: string;
   odkazNedoplnen: string;
-  zdroj: string;
-  odkazPrihlasky: string;
   kdoJede: string;
-  pocetZemi: (pocet: number) => string;
-  nejblizsi: string;
-  zaDni: (dni: number) => string;
-  probehlo: string;
-  terminKOvereni: string;
-  nejblizsiZavod: string;
-  sezonaNadpis: string;
-  zemeNadpis: string;
-  zobrazeniNadpis: string;
-  mesiceNadpis: string;
+  zdroj: string;
   nazvyZemi: Record<Zeme, string>;
 }
 
 const CS: Texty = {
   htmlLang: "cs",
-  titulekStranky: "Roadbook — silniční maratony střední Evropy",
-  znacka: "Roadbook · pracovní název",
-  nadpis1: "Silniční maratony",
-  nadpis2: "střední Evropy",
-  popis:
-    "Velké hobby závody v Česku a Rakousku, plus příhraniční Německo, " +
-    "Slovensko a Itálie a vybrané závody v Chorvatsku. Klikni na závod " +
-    "pro trasy a odkaz na pořadatele.",
+  titulekStranky: "Roadbook: silniční maratony střední Evropy",
+  nadpis: "Silniční maratony střední Evropy",
+  navod:
+    "Každá hora je jeden závod: čím širší, tím delší, čím vyšší, tím víc " +
+    "výškových metrů.",
+  nejblizsi: "Nejbližší závod:",
+  zaDni: (n) =>
+    n === 0 ? "dnes" : n === 1 ? "zítra" : `za\u00a0${n}\u00a0${n >= 2 && n <= 4 ? "dny" : "dní"}`,
+  navKalendar: "Kalendář",
+  navPrihlasky: "Kdo jede? (německy)",
   vyberJazyka: "Jazyk",
-  vse: "vše",
-  seznam: "seznam",
-  kalendar: "kalendář",
-  prazdno:
-    "Pro tuhle kombinaci zatím žádné závody nemáme. Zkus jinou zemi nebo sezónu.",
-  legenda: "Profil = převýšení na kilometr",
+  vyberSezony: "Sezóna",
+  vyberZeme: "Země",
+  vyberPohledu: "Zobrazení",
+  vseZeme: "Všechny země",
+  seznam: "Seznam",
+  kalendar: "Kalendář",
+  prazdno: "V téhle zemi zatím žádný závod nemáme. Zkus jinou zemi nebo sezónu.",
+  rozsah:
+    "Velké hobby závody v Česku a Rakousku, k tomu příhraniční Německo, " +
+    "Slovensko a Itálie a vybrané závody v Chorvatsku.",
+  stupne:
+    "Barva hory říká, kolik metrů se nastoupá na jeden kilometr: rovina do 8, " +
+    "zvlněná do 15, kopcovitá do 22, horská víc než 22.",
   poznamka:
-    "Termíny pocházejí z rychlé rešerše — před přihlášením si je ověř " +
-    "u pořadatele. U každého závodu je uveden zdroj.",
+    "Termíny pocházejí z rychlé rešerše, před přihlášením si je ověř " +
+    "u pořadatele. Zdroj je uvedený u každého závodu.",
   pocetZavodu: (n) =>
     `${n} ${n === 1 ? "závod" : n >= 2 && n <= 4 ? "závody" : "závodů"}`,
-  bezTerminu: (n) => `+ ${n} bez potvrzeného termínu`,
+  mesiceNadpis: "Měsíce sezóny",
   mesice: [
-    "leden", "únor", "březen", "duben", "květen", "červen",
-    "červenec", "srpen", "září", "říjen", "listopad", "prosinec",
+    "Leden", "Únor", "Březen", "Duben", "Květen", "Červen",
+    "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec",
+  ],
+  mesiceZkratky: [
+    "Led", "Úno", "Bře", "Dub", "Kvě", "Čvn",
+    "Čvc", "Srp", "Zář", "Říj", "Lis", "Pro",
   ],
   dnyZkratky: ["ne", "po", "út", "st", "čt", "pá", "so"],
-  dnyMrizka: ["po", "út", "st", "čt", "pá", "so", "ne"],
   profily: {
     rovina: "rovina",
     zvlnena: "zvlněná",
@@ -96,40 +106,31 @@ const CS: Texty = {
     horska: "horská",
   },
   uzavirky: {
-    plna: "Plně uzavřené silnice",
+    plna: "Plně uzavřené",
     castecna: "Částečně uzavřené",
     provoz: "Za provozu",
     nezname: "Uzavírky neověřeny",
   },
-  uzavreno: "uzavřeno",
-  casovka: "časovka",
-  nedoplneno: "nedoplněno",
-  tbc: "TBC",
-  sloupecTrasa: "Trasa",
-  sloupecKm: "km",
-  sloupecHm: "hm",
-  sloupecProfil: "profil",
+  uzavreno: "Uzavřené silnice",
+  casovka: "Časovka",
+  probehlo: "Už se jelo",
+  terminKOvereni: "Termín zatím nepotvrzený",
+  bezTerminu: "Bez termínu",
   jednotkaHm: "hm",
-  trasyNedoplneny: "Trasy zatím nedoplněny.",
+  hmNezname: "Převýšení neznáme",
+  kmNezname: "Délku neznáme",
+  takeTrasy: (delky) => `také ${delky}\u00a0km`,
+  vybranyZavod: "Vybraný závod",
+  trasyNedoplneny: "Trasy zatím neznáme.",
   silnice: "Silnice",
   startovne: "Startovné",
+  potom: "potom",
   uzaverkaPrihlasek: "Uzávěrka přihlášek",
-  oficialniWeb: "Oficiální web →",
-  odkazNedoplnen: "odkaz nedoplněn",
-  zdroj: "zdroj:",
-  odkazPrihlasky: "Kdo jede na který závod? Přihlášky (v němčině) →",
-  kdoJede: "Přihlásit se · kdo jede →",
-  pocetZemi: (n) => `${n} ${n === 1 ? "země" : n >= 2 && n <= 4 ? "země" : "zemí"}`,
-  nejblizsi: "Nejbližší",
-  zaDni: (n) =>
-    n === 0 ? "dnes" : n === 1 ? "zítra" : `za ${n} ${n >= 2 && n <= 4 ? "dny" : "dní"}`,
-  probehlo: "proběhlo",
-  terminKOvereni: "termín k ověření",
-  nejblizsiZavod: "Nejbližší závod",
-  sezonaNadpis: "Sezóna",
-  zemeNadpis: "Země",
-  zobrazeniNadpis: "Zobrazení",
-  mesiceNadpis: "Přejít na měsíc",
+  nedoplneno: "nedoplněno",
+  webZavodu: "Web závodu",
+  odkazNedoplnen: "Web závodu neznáme",
+  kdoJede: "Kdo jede?",
+  zdroj: "Zdroj:",
   nazvyZemi: {
     CZ: "Česko",
     AT: "Rakousko",
@@ -142,35 +143,44 @@ const CS: Texty = {
 
 const DE: Texty = {
   htmlLang: "de",
-  titulekStranky: "Roadbook — Radmarathons in Mitteleuropa",
-  znacka: "Roadbook · Arbeitstitel",
-  nadpis1: "Radmarathons",
-  nadpis2: "in Mitteleuropa",
-  popis:
-    "Große Jedermannrennen in Tschechien und Österreich, dazu grenznahe " +
-    "Rennen in Deutschland, der Slowakei und Italien sowie ausgewählte " +
-    "Rennen in Kroatien. Klick auf ein Rennen für Strecken und den Link " +
-    "zum Veranstalter.",
+  titulekStranky: "Roadbook: Radmarathons in Mitteleuropa",
+  nadpis: "Radmarathons in Mitteleuropa",
+  navod:
+    "Jeder Berg ist ein Rennen: je breiter, desto länger, je höher, desto " +
+    "mehr Höhenmeter.",
+  nejblizsi: "Nächstes Rennen:",
+  zaDni: (n) => (n === 0 ? "heute" : n === 1 ? "morgen" : `in\u00a0${n}\u00a0Tagen`),
+  navKalendar: "Kalender",
+  navPrihlasky: "Wer fährt mit?",
   vyberJazyka: "Sprache",
-  vse: "alle",
+  vyberSezony: "Saison",
+  vyberZeme: "Land",
+  vyberPohledu: "Ansicht",
+  vseZeme: "Alle Länder",
   seznam: "Liste",
   kalendar: "Kalender",
-  prazdno:
-    "Für diese Auswahl haben wir noch keine Rennen. Probier ein anderes " +
-    "Land oder eine andere Saison.",
-  legenda: "Profil = Höhenmeter pro Kilometer",
+  prazdno: "In diesem Land haben wir noch kein Rennen. Probier ein anderes Land oder eine andere Saison.",
+  rozsah:
+    "Große Jedermannrennen in Tschechien und Österreich, dazu grenznahe " +
+    "Rennen in Deutschland, der Slowakei und Italien sowie ausgewählte " +
+    "Rennen in Kroatien.",
+  stupne:
+    "Die Farbe zeigt, wie viele Höhenmeter auf einen Kilometer kommen: flach " +
+    "bis 8, wellig bis 15, hügelig bis 22, bergig mehr als 22.",
   poznamka:
-    "Die Termine stammen aus einer schnellen Recherche — bitte vor der " +
-    "Anmeldung beim Veranstalter prüfen. Bei jedem Rennen ist die Quelle " +
-    "angegeben.",
+    "Die Termine stammen aus einer schnellen Recherche, bitte prüf sie vor " +
+    "der Anmeldung beim Veranstalter. Die Quelle steht bei jedem Rennen.",
   pocetZavodu: (n) => `${n} Rennen`,
-  bezTerminu: (n) => `+ ${n} ohne bestätigten Termin`,
+  mesiceNadpis: "Monate der Saison",
   mesice: [
     "Januar", "Februar", "März", "April", "Mai", "Juni",
     "Juli", "August", "September", "Oktober", "November", "Dezember",
   ],
+  mesiceZkratky: [
+    "Jan", "Feb", "März", "Apr", "Mai", "Juni",
+    "Juli", "Aug", "Sep", "Okt", "Nov", "Dez",
+  ],
   dnyZkratky: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
-  dnyMrizka: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
   profily: {
     rovina: "flach",
     zvlnena: "wellig",
@@ -178,39 +188,31 @@ const DE: Texty = {
     horska: "bergig",
   },
   uzavirky: {
-    plna: "Straßen komplett gesperrt",
+    plna: "Komplett gesperrt",
     castecna: "Teilweise gesperrt",
     provoz: "Bei laufendem Verkehr",
     nezname: "Sperren nicht bestätigt",
   },
-  uzavreno: "gesperrt",
+  uzavreno: "Straßen gesperrt",
   casovka: "Zeitfahren",
-  nedoplneno: "keine Angabe",
-  tbc: "TBC",
-  sloupecTrasa: "Strecke",
-  sloupecKm: "km",
-  sloupecHm: "Hm",
-  sloupecProfil: "Profil",
+  probehlo: "Schon gefahren",
+  terminKOvereni: "Termin noch nicht bestätigt",
+  bezTerminu: "Termin offen",
   jednotkaHm: "Hm",
-  trasyNedoplneny: "Strecken noch nicht erfasst.",
+  hmNezname: "Höhenmeter offen",
+  kmNezname: "Länge offen",
+  takeTrasy: (delky) => `auch ${delky}\u00a0km`,
+  vybranyZavod: "Ausgewähltes Rennen",
+  trasyNedoplneny: "Die Strecken sind noch nicht bekannt.",
   silnice: "Straßen",
   startovne: "Startgeld",
+  potom: "danach",
   uzaverkaPrihlasek: "Anmeldeschluss",
-  oficialniWeb: "Offizielle Website →",
-  odkazNedoplnen: "kein Link hinterlegt",
+  nedoplneno: "keine Angabe",
+  webZavodu: "Website des Rennens",
+  odkazNedoplnen: "Kein Link hinterlegt",
+  kdoJede: "Wer fährt mit?",
   zdroj: "Quelle:",
-  odkazPrihlasky: "Wer fährt mit? Zu den Anmeldungen →",
-  kdoJede: "Anmelden · wer fährt mit →",
-  pocetZemi: (n) => `${n} ${n === 1 ? "Land" : "Länder"}`,
-  nejblizsi: "Nächstes",
-  zaDni: (n) => (n === 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`),
-  probehlo: "vorbei",
-  terminKOvereni: "Termin unbestätigt",
-  nejblizsiZavod: "Nächstes Rennen",
-  sezonaNadpis: "Saison",
-  zemeNadpis: "Länder",
-  zobrazeniNadpis: "Ansicht",
-  mesiceNadpis: "Zum Monat",
   nazvyZemi: {
     CZ: "Tschechien",
     AT: "Österreich",
@@ -223,33 +225,45 @@ const DE: Texty = {
 
 const IT: Texty = {
   htmlLang: "it",
-  titulekStranky: "Roadbook — granfondo dell'Europa centrale",
-  znacka: "Roadbook · titolo provvisorio",
-  nadpis1: "Granfondo",
-  nadpis2: "dell'Europa centrale",
-  popis:
+  titulekStranky: "Roadbook: granfondo dell'Europa centrale",
+  nadpis: "Granfondo dell'Europa centrale",
+  navod:
+    "Ogni montagna è una gara: più è larga, più è lunga; più è alta, più " +
+    "dislivello c'è.",
+  nejblizsi: "Prossima gara:",
+  zaDni: (n) => (n === 0 ? "oggi" : n === 1 ? "domani" : `tra\u00a0${n}\u00a0giorni`),
+  navKalendar: "Calendario",
+  navPrihlasky: "Chi partecipa? (in tedesco)",
+  vyberJazyka: "Lingua",
+  vyberSezony: "Stagione",
+  vyberZeme: "Paese",
+  vyberPohledu: "Vista",
+  vseZeme: "Tutti i paesi",
+  seznam: "Elenco",
+  kalendar: "Calendario",
+  prazdno: "In questo paese non abbiamo ancora gare. Prova un altro paese o un'altra stagione.",
+  rozsah:
     "Grandi gare amatoriali in Repubblica Ceca e Austria, più le zone di " +
     "confine di Germania, Slovacchia e Italia e una selezione di gare in " +
-    "Croazia. Clicca su una gara per i percorsi e il link all'organizzatore.",
-  vyberJazyka: "Lingua",
-  vse: "tutti",
-  seznam: "elenco",
-  kalendar: "calendario",
-  prazdno:
-    "Per questa selezione non abbiamo ancora gare. Prova un altro paese " +
-    "o un'altra stagione.",
-  legenda: "Profilo = dislivello per chilometro",
+    "Croazia.",
+  stupne:
+    "Il colore indica quanti metri di dislivello ci sono per chilometro: " +
+    "pianeggiante fino a 8, ondulato fino a 15, collinare fino a 22, montagna " +
+    "oltre 22.",
   poznamka:
-    "Le date provengono da una ricerca rapida — verificale presso " +
-    "l'organizzatore prima di iscriverti. Per ogni gara è indicata la fonte.",
+    "Le date provengono da una ricerca rapida: verificale presso " +
+    "l'organizzatore prima di iscriverti. La fonte è indicata per ogni gara.",
   pocetZavodu: (n) => `${n} ${n === 1 ? "gara" : "gare"}`,
-  bezTerminu: (n) => `+ ${n} senza data confermata`,
+  mesiceNadpis: "Mesi della stagione",
   mesice: [
-    "gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno",
-    "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre",
+    "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+    "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre",
+  ],
+  mesiceZkratky: [
+    "Gen", "Feb", "Mar", "Apr", "Mag", "Giu",
+    "Lug", "Ago", "Set", "Ott", "Nov", "Dic",
   ],
   dnyZkratky: ["dom", "lun", "mar", "mer", "gio", "ven", "sab"],
-  dnyMrizka: ["lun", "mar", "mer", "gio", "ven", "sab", "dom"],
   profily: {
     rovina: "pianeggiante",
     zvlnena: "ondulato",
@@ -257,39 +271,31 @@ const IT: Texty = {
     horska: "montagna",
   },
   uzavirky: {
-    plna: "Strade completamente chiuse",
-    castecna: "Strade parzialmente chiuse",
-    provoz: "Strade aperte al traffico",
+    plna: "Completamente chiuse",
+    castecna: "Parzialmente chiuse",
+    provoz: "Aperte al traffico",
     nezname: "Chiusure non verificate",
   },
-  uzavreno: "strade chiuse",
-  casovka: "cronometro",
-  nedoplneno: "n.d.",
-  tbc: "TBC",
-  sloupecTrasa: "Percorso",
-  sloupecKm: "km",
-  sloupecHm: "disl.",
-  sloupecProfil: "profilo",
+  uzavreno: "Strade chiuse",
+  casovka: "Cronometro",
+  probehlo: "Già disputata",
+  terminKOvereni: "Data non ancora confermata",
+  bezTerminu: "Data da definire",
   jednotkaHm: "m",
-  trasyNedoplneny: "Percorsi non ancora inseriti.",
+  hmNezname: "Dislivello non noto",
+  kmNezname: "Lunghezza non nota",
+  takeTrasy: (delky) => `anche ${delky}\u00a0km`,
+  vybranyZavod: "Gara selezionata",
+  trasyNedoplneny: "I percorsi non sono ancora noti.",
   silnice: "Strade",
-  startovne: "Iscrizione",
+  startovne: "Quota",
+  potom: "poi",
   uzaverkaPrihlasek: "Chiusura iscrizioni",
-  oficialniWeb: "Sito ufficiale →",
-  odkazNedoplnen: "link non disponibile",
-  zdroj: "fonte:",
-  odkazPrihlasky: "Chi partecipa? Iscrizioni (in tedesco) →",
-  kdoJede: "Iscriviti · chi partecipa →",
-  pocetZemi: (n) => `${n} ${n === 1 ? "paese" : "paesi"}`,
-  nejblizsi: "Prossima",
-  zaDni: (n) => (n === 0 ? "oggi" : n === 1 ? "domani" : `tra ${n} giorni`),
-  probehlo: "conclusa",
-  terminKOvereni: "data da confermare",
-  nejblizsiZavod: "Prossima gara",
-  sezonaNadpis: "Stagione",
-  zemeNadpis: "Paesi",
-  zobrazeniNadpis: "Vista",
-  mesiceNadpis: "Vai al mese",
+  nedoplneno: "non indicato",
+  webZavodu: "Sito della gara",
+  odkazNedoplnen: "Link non disponibile",
+  kdoJede: "Chi partecipa?",
+  zdroj: "Fonte:",
   nazvyZemi: {
     CZ: "Rep. Ceca",
     AT: "Austria",

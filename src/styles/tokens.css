@@ -1,73 +1,93 @@
-/* Designové tokeny — světlé téma.
-   Rozhraní (tlačítka, odkazy, výběr) je modré, aby se nepletlo s barvami
-   profilů trati (zelená → červená), které nesou informaci o terénu.
-   Barvy textu mají na bílé kontrast ≥ 4.5:1. */
+/* Designové tokeny.
+   Obraz stránky: hory pod letním nebem a silnice pod nimi. Barvy hor jsou
+   stupně obtížnosti jako na sjezdovkách a výškových profilech etap (zelená,
+   modrá, červená, černá). Žlutá patří jen vybranému závodu, tak jako žlutý
+   trikot jen jednomu jezdci. Barvy textu mají na svém podkladu kontrast
+   aspoň 4,5:1. */
+
+/* Sofia Sans (SIL OFL 1.1, viz src/fonts/OFL.txt). Písma jsou přímo na webu,
+   nic se nestahuje od Googlu. */
+@font-face {
+  font-family: "Sofia Sans";
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url("../fonts/sofia-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB;
+}
+
+@font-face {
+  font-family: "Sofia Sans";
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url("../fonts/sofia-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url("../fonts/sofia-sans-extra-condensed-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB;
+}
+
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  font-weight: 1 1000;
+  font-display: swap;
+  src: url("../fonts/sofia-sans-extra-condensed-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+
+/* Než se Sofia načte, zastoupí ji písmo ze systému roztažené na stejné
+   rozměry, takže se pak na stránce nic neposune. */
+@font-face {
+  font-family: "Nahradni";
+  src: local("Arial"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 94.8%;
+  ascent-override: 95%;
+  descent-override: 31.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Nahradni uzke";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"),
+    local("Liberation Sans Bold");
+  font-weight: 1 1000;
+  size-adjust: 65%;
+  ascent-override: 138.5%;
+  descent-override: 46.2%;
+  line-gap-override: 0%;
+}
 
 :root {
-  /* ── Plochy ────────────────────────────────────────────── */
-  --pozadi: #eef2f7;          /* pozadí stránky, chladná světlá šedomodrá */
-  --plocha: #ffffff;          /* karty, seznam, buňky kalendáře */
-  --plocha-tlum: #f6f8fb;     /* jemné zvýraznění (hover, detail) */
-  --plocha-akcent: #eaf0fd;   /* akcentové zvýraznění (otevřený řádek) */
+  /* ── Základ ────────────────────────────────────────────── */
+  --nebe: #bfe3f4;          /* hlavička a obrázky tras */
+  --nebe-svetle: #e6f4fb;   /* prázdné hory, podklad formuláře */
+  --nebe-opar: #86b4c8;     /* proběhlé závody jako hory v oparu */
+  --snih: #ffffff;          /* pozadí stránky */
+  --asfalt: #062a30;        /* text, silnice, nejtěžší stupeň */
+  --zluta: #ffd400;         /* jen vybraný závod */
 
-  --linka: #e2e7ef;           /* hairline linky a rámečky */
-  --linka-vyrazna: #cbd4e1;   /* výraznější oddělení */
+  /* ── Odvozené ──────────────────────────────────────────── */
+  --text-tlum: #45646a;     /* druhý řádek, jednotky */
+  --linka: #cbdadf;         /* rámečky polí, slabé oddělení */
+  --chyba: #b3261e;
 
-  /* ── Text ──────────────────────────────────────────────── */
-  --text: #0f1b2d;            /* hlavní text */
-  --text-tlum: #46566d;       /* sekundární text */
-  --text-slaby: #5a6b82;      /* popisky, mono štítky */
+  /* ── Obtížnost: převýšení na kilometr ──────────────────── */
+  --rovina: #2a7f43;
+  --zvlnena: #1557c0;
+  --kopcovita: #d93a25;
+  --horska: var(--asfalt);
 
-  /* ── Akcent (rozhraní) ─────────────────────────────────── */
-  --akcent: #2350c9;
-  --akcent-tmavy: #1a3d9c;
-  --akcent-plocha: #e5ecfc;
+  /* ── Písmo ─────────────────────────────────────────────── */
+  --titulni: "Sofia Sans Extra Condensed", "Nahradni uzke", "Arial Narrow", sans-serif;
+  --textove: "Sofia Sans", "Nahradni", system-ui, sans-serif;
 
-  /* ── Hlavička ──────────────────────────────────────────── */
-  --hero-od: #0c1f3d;
-  --hero-do: #1d4f95;
-  --hero-text: #ffffff;
-  --hero-tlum: #bcd0ec;
-  --zluta: #ffd23f;           /* značka a výzva k akci na tmavé hlavičce */
-  --zluta-tmava: #f5c211;
-
-  /* ── Profily trati (převýšení na kilometr) ─────────────── */
-  --profil-rovina: #0f7d55;
-  --profil-zvlnena: #9a6a06;
-  --profil-kopcovita: #bd5418;
-  --profil-horska: #c0322c;
-
-  /* ── Stavy uzavírek ────────────────────────────────────── */
-  --uzavirky-plna: #0f7d55;
-  --uzavirky-castecna: #9a6a06;
-  --uzavirky-provoz: #bd5418;
-  --uzavirky-nezname: #5a6b82;
-
-  /* ── Štítky ────────────────────────────────────────────── */
-  --casovka: #6536c9;
-  --casovka-plocha: #efe9fc;
-  --nejiste: #b25e00;         /* termín k ověření */
-  --nejiste-plocha: #fff1dc;
-
-  /* ── Stíny ─────────────────────────────────────────────── */
-  --stin: 0 1px 2px rgba(15, 27, 45, 0.05), 0 2px 6px rgba(15, 27, 45, 0.05);
-  --stin-vyrazny: 0 6px 24px rgba(15, 27, 45, 0.1);
-
-  /* ── Typografie ────────────────────────────────────────── */
-  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-  --body: "Inter", system-ui, -apple-system, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-
-  /* ── Mezery ────────────────────────────────────────────── */
-  --mezera-1: 4px;
-  --mezera-2: 8px;
-  --mezera-3: 14px;
-  --mezera-4: 20px;
-  --mezera-5: 26px;
-  --mezera-6: 34px;
-
-  /* ── Zaoblení ──────────────────────────────────────────── */
-  --radius: 14px;
-  --radius-male: 7px;
-  --radius-pilulka: 999px;
+  /* ── Rozměry ───────────────────────────────────────────── */
+  --okraj: clamp(16px, 4.2vw, 60px);
+  --silnice: 48px;          /* výška pruhu s měsíci, drží se nahoře */
+  --roh: 4px;               /* tabulky a tlačítka, jako dopravní cedule */
 }

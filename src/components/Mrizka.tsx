@@ -1,121 +1,115 @@
 import type { Zavod } from "../types";
-import { cislo, nejdelsiTrasa, profilZavodu } from "../ui";
+import { cislo, nejdelsiTrasa } from "../ui";
 import { useTexty } from "../i18n";
 import { dnesniDatum, jeBudouci } from "../prihlasky";
+import { HoryTras } from "./HoryTras";
+
+/* Měsíc jako kalendář. Jezdí se o víkendech, proto jsou sobota a neděle
+   široké a všední dny jen úzké sloupce s číslem. Kdyby se někde jelo ve
+   všední den, dostane jeho sloupec v tom měsíci taky plnou šířku. */
+
+const VIKEND = [5, 6]; // pondělí = 0
 
 interface Props {
   zavody: Zavod[];
   mesic: string; // 'YYYY-MM'
-  naKlik: (id: string) => void;
+  vybrany: string | null;
+  naKlik: (id: string, klik: { detail: number }) => void;
 }
 
-export function Mrizka({ zavody, mesic, naKlik }: Props) {
+export function Mrizka({ zavody, mesic, vybrany, naKlik }: Props) {
   const t = useTexty();
   const [rok, cisloMesice] = mesic.split("-").map(Number);
-  // týden začíná pondělkem
-  const posun = (new Date(rok, cisloMesice - 1, 1).getDay() + 6) % 7;
+  const denTydne = (den: number) => (new Date(rok, cisloMesice - 1, den).getDay() + 6) % 7;
   const pocetDni = new Date(rok, cisloMesice, 0).getDate();
-  const bunky: (number | null)[] = [
-    ...Array<null>(posun).fill(null),
-    ...Array.from({ length: pocetDni }, (_, i) => i + 1),
-  ];
-  const bezTerminu = zavody.filter((z) => !z.datum).length;
-  const dnes = dnesniDatum();
-
-  /* Stav závodu jako třídy: barva profilu, „?" u termínu k ověření,
-     ztlumení u proběhlých. */
-  function stav(z: Zavod): { profil: string; nejiste: boolean; probehlo: boolean } {
-    const p = profilZavodu(z);
-    const probehlo = !jeBudouci(z, dnes);
-    return {
-      profil: p ? p.profil.klic : "",
-      nejiste: z.datum !== null && z.overeno === "check" && !probehlo,
-      probehlo,
-    };
-  }
+  const dny = Array.from({ length: pocetDni }, (_, i) => i + 1);
+  const sTerminem = zavody.filter((z) => z.datum !== null);
+  const bezTerminu = zavody.filter((z) => z.datum === null);
+  const siroke = new Set([...VIKEND, ...sTerminem.map((z) => denTydne(Number(z.datum!.slice(8))))]);
 
   return (
-    <div className="mrizka-obal">
-      <div className="mrizka-dny">
-        {t.dnyMrizka.map((den) => (
-          <div key={den}>{den}</div>
+    <div>
+      <div
+        className="mrizka"
+        style={{
+          gridTemplateColumns: [0, 1, 2, 3, 4, 5, 6]
+            .map((d) => (siroke.has(d) ? "minmax(0, 1fr)" : "var(--vsedni-den)"))
+            .join(" "),
+        }}
+      >
+        {[1, 2, 3, 4, 5, 6, 0].map((den, i) => (
+          <span key={den} className="mrizka-hlava" style={{ gridColumn: i + 1 }}>
+            {t.dnyZkratky[den]}
+          </span>
         ))}
-      </div>
-      <div className="mrizka">
-        {bunky.map((den, i) => {
-          if (den === null) return <div key={`prazdna-${i}`} />;
-          const dnesni = zavody.filter(
-            (z) => z.datum !== null && Number(z.datum.slice(8)) === den,
-          );
+        {dny.map((den) => {
+          const dnesni = sTerminem.filter((z) => Number(z.datum!.slice(8)) === den);
           return (
             <div
               key={den}
-              className={"mrizka-den" + (dnesni.length ? " se-zavodem" : "")}
+              className={"mrizka-den" + (dnesni.length ? " mrizka-den--zavod" : "")}
+              style={{ gridColumn: denTydne(den) + 1 }}
             >
-              <div className="mrizka-cislo">{den}</div>
-              {dnesni.map((z) => {
-                const s = stav(z);
-                return (
-                  <button
-                    key={z.id}
-                    className={
-                      "mrizka-zavod" +
-                      (s.profil ? ` okraj--${s.profil}` : "") +
-                      (s.nejiste ? " mrizka-zavod--nejiste" : "") +
-                      (s.probehlo ? " mrizka-zavod--probehlo" : "")
-                    }
-                    onClick={() => naKlik(z.id)}
-                    title={s.nejiste ? `${z.nazev} (${t.terminKOvereni})` : z.nazev}
-                    aria-label={s.nejiste ? `${z.nazev} (${t.terminKOvereni})` : z.nazev}
-                  >
-                    <span className="mrizka-zavod-nazev">{z.nazev}</span>
-                  </button>
-                );
-              })}
+              <span className="mrizka-cislo">{den}</span>
+              {dnesni.map((z) => (
+                <ZavodVMrizce
+                  key={z.id}
+                  zavod={z}
+                  vybrany={vybrany === z.id}
+                  naKlik={(klik) => naKlik(z.id, klik)}
+                />
+              ))}
             </div>
           );
         })}
       </div>
-
-      {bezTerminu > 0 && (
-        <div className="mrizka-tbc">{t.bezTerminu(bezTerminu)}</div>
-      )}
-
-      {/* Seznam závodů měsíce pod mřížkou. Na telefonu všechny (v buňkách
-          jsou jen barevné značky), na širších displejích jen ty bez termínu. */}
-      <ul className="mrizka-seznam">
-        {zavody.map((z) => {
-          const s = stav(z);
-          const nejdelsi = nejdelsiTrasa(z);
-          return (
-            <li
+      {bezTerminu.length > 0 && (
+        <div className="mrizka-bez-terminu">
+          <span>{t.bezTerminu}</span>
+          {bezTerminu.map((z) => (
+            <ZavodVMrizce
               key={z.id}
-              className={
-                "mrizka-polozka" +
-                (z.datum === null ? " mrizka-polozka--tbc" : "") +
-                (s.probehlo ? " mrizka-polozka--probehlo" : "")
-              }
-            >
-              <button onClick={() => naKlik(z.id)}>
-                <span
-                  className={
-                    "mrizka-polozka-den" + (s.nejiste ? " mrizka-polozka-den--nejiste" : "")
-                  }
-                >
-                  {z.datum !== null ? `${Number(z.datum.slice(8))}.` : t.tbc}
-                  {s.nejiste && <span className="jen-ctecka"> {t.terminKOvereni}</span>}
-                </span>
-                <span
-                  className={"mrizka-polozka-tecka" + (s.profil ? ` pruh--${s.profil}` : "")}
-                  aria-hidden="true"
-                />
-                <span className="mrizka-polozka-nazev">{z.nazev}</span>
-                {nejdelsi && <span className="mrizka-polozka-km">{cislo(nejdelsi.km)} km</span>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+              zavod={z}
+              vybrany={vybrany === z.id}
+              naKlik={(klik) => naKlik(z.id, klik)}
+            />
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+function ZavodVMrizce({
+  zavod,
+  vybrany,
+  naKlik,
+}: {
+  zavod: Zavod;
+  vybrany: boolean;
+  naKlik: (klik: { detail: number }) => void;
+}) {
+  const t = useTexty();
+  const nejdelsi = nejdelsiTrasa(zavod);
+  const probehlo = !jeBudouci(zavod, dnesniDatum());
+  const nejiste = !probehlo && zavod.datum !== null && zavod.overeno === "check";
+  return (
+    <button
+      className={
+        "mrizka-zavod" +
+        (vybrany ? " mrizka-zavod--vybrany" : "") +
+        (probehlo ? " mrizka-zavod--probehlo" : "")
+      }
+      aria-current={vybrany ? "true" : undefined}
+      onClick={naKlik}
+    >
+      <HoryTras trasy={zavod.trasy} />
+      <span className="mrizka-nazev">{zavod.nazev}</span>
+      <span className="mrizka-cisla">
+        {nejdelsi && `${cislo(nejdelsi.km)}\u00a0km`}
+        {nejdelsi && nejdelsi.hm !== null && `, ${nejdelsi.hm}\u00a0${t.jednotkaHm}`}
+        {nejiste && <span className="mrizka-nejiste">{t.terminKOvereni}</span>}
+      </span>
+    </button>
   );
 }

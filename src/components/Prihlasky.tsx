@@ -1,78 +1,63 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Zavod } from "../types";
 import { ZAVODY } from "../data/zavody";
-import { dniDo, klicMesice, porovnejZavody } from "../ui";
-import { TEXTY, lokalizujZavod } from "../i18n";
+import { klicMesice, kratkyNazev, poMesicich, porovnejZavody, poVikendech } from "../ui";
+import { TEXTY, TextyContext, lokalizujZavod } from "../i18n";
+import { mesiceOsy } from "../pohori";
+import { posunNa, skocNa, useSiroky } from "../rozmery";
 import {
-  ChybaPrihlasky,
   PLATNY_KLIC,
   PRIHLASKY_ZAPNUTE,
   dnesniDatum,
   jeBudouci,
   nactiKlic,
   osobniOdkaz,
-  smazPrihlasku,
   stahniPrihlasky,
   ulozKlic,
-  ulozPrihlasku,
   zapomenKlic,
   type Ja,
-  type KodChyby,
   type Odvoz,
   type Prihlaska,
   type StavOsoby,
-  type Ucast,
-  type Udaje,
 } from "../prihlasky";
+import { DetailNadpis, Poznamky } from "./Detail";
+import { FormularPrihlasky } from "./FormularPrihlasky";
+import { Hlavicka } from "./Hlavicka";
+import { HoryTras } from "./HoryTras";
+import { ObrazTras } from "./ObrazTras";
+import { Pohori } from "./Pohori";
+import { RadekDatum } from "./Radek";
+import { Silnice } from "./Silnice";
+import { Sloupec, doSloupce } from "./Sloupec";
 import { Vlajka } from "./Vlajka";
 
-/* Stránka „Wer fährt mit?" — jen německy. U každého nadcházejícího závodu
-   ukazuje přihlášky schválených osob a formulář pro novou přihlášku nebo
-   úpravu té vlastní. */
+/* Stránka „Wer fährt mit?", jen německy. Stejné pohoří a stejný seznam jako
+   v kalendáři, jen barvu tu mají hory, na které už někdo jede. U vybraného
+   závodu jsou přihlášení lidé a odtud se otevírá formulář: na širokém
+   displeji ve sloupci vedle seznamu, na užším přímo pod řádkem. */
 
 const DE = TEXTY.de;
 
-const ODVOZ_STITEK: Record<Odvoz, string> = {
-  nabizi: "bietet Mitfahrt",
-  hleda: "sucht Mitfahrt",
+const ODVOZ: Record<Odvoz, string> = {
+  nabizi: "Bietet eine Mitfahrt an",
+  hleda: "Sucht eine Mitfahrt",
   vyreseno: "Anreise geklärt",
 };
 
-const ODVOZ_VOLBY: [Odvoz | "", string][] = [
-  ["nabizi", "Ich habe ein Auto und freie Plätze"],
-  ["hleda", "Ich suche eine Mitfahrgelegenheit"],
-  ["vyreseno", "Anreise ist geklärt"],
-  ["", "keine Angabe"],
-];
-
-const STAV_OSOBY: Record<StavOsoby, { stitek: string; popis: string }> = {
-  ceka: {
-    stitek: "wartet auf Freigabe",
-    popis:
-      "Deine Anmeldungen erscheinen, sobald du einmal freigegeben bist. Danach sind " +
-      "alle weiteren Anmeldungen und Änderungen sofort sichtbar.",
-  },
-  schvaleno: {
-    stitek: "freigegeben",
-    popis: "Deine Anmeldungen und Änderungen sind sofort für alle sichtbar.",
-  },
-  zamitnuto: {
-    stitek: "nicht freigegeben",
-    popis: "Deine Anmeldungen werden nicht veröffentlicht.",
-  },
+const STAV_OSOBY: Record<StavOsoby, string> = {
+  ceka:
+    "Du wartest noch auf die Freigabe. Danach sind deine Anmeldungen und alle " +
+    "Änderungen sofort für alle sichtbar.",
+  schvaleno: "Deine Anmeldungen und Änderungen sind sofort für alle sichtbar.",
+  zamitnuto: "Du bist nicht freigegeben, deine Anmeldungen werden nicht veröffentlicht.",
 };
 
 const PO_ULOZENI: Record<StavOsoby, string> = {
-  ceka: "Gespeichert. Deine Anmeldung erscheint, sobald du freigegeben bist.",
-  schvaleno: "Gespeichert — schon für alle sichtbar.",
-  zamitnuto: "Gespeichert, wird aber nicht veröffentlicht.",
-};
-
-const CHYBY: Record<KodChyby, string> = {
-  souhlas: "Bitte bestätige, dass deine Angaben veröffentlicht werden dürfen.",
-  neplatne: "Bitte prüfe deinen Namen und die Angaben.",
-  limit: "Heute ist das Limit für Anmeldungen erreicht. Bitte versuch es morgen noch einmal.",
-  sit: "Das Senden hat nicht geklappt. Bitte versuch es später noch einmal.",
+  ceka:
+    "Deine Anmeldung ist gespeichert. Für alle sichtbar wird sie, sobald du " +
+    "einmal freigegeben bist.",
+  schvaleno: "Deine Anmeldung ist gespeichert und schon für alle sichtbar.",
+  zamitnuto: "Deine Anmeldung ist gespeichert, wird aber nicht veröffentlicht.",
 };
 
 type Stav = "vypnuto" | "nacitam" | "hotovo" | "chyba";
@@ -82,61 +67,90 @@ type Filtr = "vse" | "s" | "moje";
 const FILTRY: [Filtr, string][] = [
   ["vse", "Alle Rennen"],
   ["s", "Mit Anmeldungen"],
-  ["moje", "Meine Anmeldungen"],
+  ["moje", "Meine"],
 ];
 
-/** „3 dabei · 1 vielleicht" nebo „noch niemand". */
-function shrnuti(prihlasky: Prihlaska[]): string {
-  if (prihlasky.length === 0) return "noch niemand";
-  const jede = prihlasky.filter((p) => p.ucast === "jede").length;
-  const mozna = prihlasky.length - jede;
-  return [jede && `${jede} dabei`, mozna && `${mozna} vielleicht`].filter(Boolean).join(" · ");
+/** Přihlášený u závodu. `skryty` = přihláška, kterou zatím vidí jen její autor. */
+interface Clovek extends Prihlaska {
+  jsemTo: boolean;
+  skryty: boolean;
 }
 
-export function Prihlasky({
-  cilovyZavod,
-  klicZOdkazu,
-}: {
-  cilovyZavod: string | null;
-  klicZOdkazu: string | null;
-}) {
+type Hlaseni =
+  | { typ: "ulozeno"; stav: StavOsoby; klic: string | null; nova: boolean }
+  | { typ: "smazano" };
+
+const sezonaZavodu = (z: Zavod) => klicMesice(z).slice(0, 4);
+
+export function Prihlasky({ cil }: { cil: { zavod: string | null; klic: string | null } }) {
+  const siroky = useSiroky();
+  const dnes = dnesniDatum();
   const [klic, setKlic] = useState<string | null>(() =>
-    klicZOdkazu && PLATNY_KLIC.test(klicZOdkazu) ? klicZOdkazu : nactiKlic(),
+    cil.klic && PLATNY_KLIC.test(cil.klic) ? cil.klic : nactiKlic(),
   );
   const [stav, setStav] = useState<Stav>(PRIHLASKY_ZAPNUTE ? "nacitam" : "vypnuto");
   const [verejne, setVerejne] = useState<Prihlaska[]>([]);
   const [ja, setJa] = useState<Ja | null>(null);
   const [chyba, setChyba] = useState("");
   const [pokus, setPokus] = useState(0);
-  const [otevreny, setOtevreny] = useState<string | null>(cilovyZavod);
+  const [otevreny, setOtevreny] = useState<string | null>(cil.zavod);
+  const [formular, setFormular] = useState(false);
+  const [hlaseni, setHlaseni] = useState<Hlaseni | null>(null);
   const [filtr, setFiltr] = useState<Filtr>("vse");
+  const nacteno = stav === "hotovo";
+
+  /* ── závody, které se teprve pojedou ─────────────────────────────── */
+
+  const zavody = useMemo(
+    () =>
+      ZAVODY.filter((z) => jeBudouci(z, dnes))
+        .map((z) => lokalizujZavod(z, "de"))
+        .sort(porovnejZavody),
+    [dnes],
+  );
+  const sezony = [...new Set(zavody.map(sezonaZavodu))];
+  const [zvolenaSezona, setSezona] = useState<string | null>(null);
+  const sezona = zvolenaSezona ?? sezony[0];
+  const vSezone = useMemo(
+    () => zavody.filter((z) => sezonaZavodu(z) === sezona),
+    [zavody, sezona],
+  );
+  const osa = useMemo(() => mesiceOsy(vSezone), [vSezone]);
+
+  /* ── adresa: osobní odkaz a cílový závod ─────────────────────────── */
 
   // klíč z osobního odkazu si zapamatovat a z adresního řádku uklidit
   useEffect(() => {
-    if (!klicZOdkazu) return;
-    if (PLATNY_KLIC.test(klicZOdkazu)) {
-      ulozKlic(klicZOdkazu);
-      setKlic(klicZOdkazu);
+    if (!cil.klic) return;
+    if (PLATNY_KLIC.test(cil.klic)) {
+      ulozKlic(cil.klic);
+      setKlic(cil.klic);
     }
-    const zaklad = window.location.pathname + window.location.search;
-    window.history.replaceState(null, "", `${zaklad}#mitfahren`);
-  }, [klicZOdkazu]);
+    zapisAdresu(null);
+  }, [cil]);
 
   useEffect(() => {
-    setOtevreny(cilovyZavod);
-    // cílový závod musí být vidět, i když má zatím nulu přihlášek
-    if (cilovyZavod) setFiltr("vse");
-  }, [cilovyZavod]);
+    const zavod = zavody.find((z) => z.id === cil.zavod);
+    if (!zavod) return;
+    setSezona(sezonaZavodu(zavod));
+    setFiltr("vse"); // musí být vidět, i když na něj zatím nikdo nejede
+    setOtevreny(zavod.id);
+    setFormular(false);
+    setHlaseni(null);
+    const radek = `mitfahren-${zavod.id}`;
+    requestAnimationFrame(() => (nacteno ? posunNa(radek) : skocNa(radek)));
+  }, [cil, zavody]);
 
-  const { zavody, znameId } = useMemo(() => {
-    const dnes = dnesniDatum();
-    return {
-      zavody: ZAVODY.filter((z) => jeBudouci(z, dnes))
-        .map((z) => lokalizujZavod(z, "de"))
-        .sort(porovnejZavody),
-      znameId: new Set(ZAVODY.map((z) => z.id)),
-    };
-  }, []);
+  // načtené přihlášky řádky trochu posunou; cílový se srovná, dokud je na očích
+  useEffect(() => {
+    if (!nacteno || !cil.zavod) return;
+    const radek = document.getElementById(`mitfahren-${cil.zavod}`);
+    if (radek && Math.abs(radek.getBoundingClientRect().top) < window.innerHeight) {
+      radek.scrollIntoView();
+    }
+  }, [nacteno]);
+
+  /* ── přihlášky ───────────────────────────────────────────────────── */
 
   useEffect(() => {
     if (!PRIHLASKY_ZAPNUTE) return;
@@ -160,21 +174,45 @@ export function Prihlasky({
     };
   }, [klic, pokus]);
 
-  // posun na cílový závod, jakmile je seznam poprvé vidět
-  const seznamVidet = stav === "hotovo";
-  useEffect(() => {
-    if (seznamVidet && cilovyZavod) {
-      document.getElementById(`mitfahren-${cilovyZavod}`)?.scrollIntoView();
-    }
-  }, [seznamVidet, cilovyZavod]);
+  const moje = useMemo(() => new Map((ja?.prihlasky ?? []).map((p) => [p.zavodId, p])), [ja]);
 
-  function poUlozeni(novyKlic: string | null) {
-    if (novyKlic && novyKlic !== klic) {
-      ulozKlic(novyKlic);
-      setKlic(novyKlic); // změna klíče sama spustí nové načtení
+  const lide = useMemo(() => {
+    const podleZavodu = new Map<string, Clovek[]>();
+    const pridej = (c: Clovek) =>
+      podleZavodu.set(c.zavodId, [...(podleZavodu.get(c.zavodId) ?? []), c]);
+    const schvaleny = ja?.stav === "schvaleno";
+    for (const ucast of ["jede", "mozna"]) {
+      for (const p of verejne.filter((v) => v.ucast === ucast)) {
+        pridej({ ...p, jsemTo: schvaleny && p.jmeno === ja.jmeno, skryty: false });
+      }
+    }
+    // přihlášku neschválené osoby vidí jen ona sama
+    if (ja && !schvaleny) {
+      for (const p of moje.values()) {
+        pridej({ ...p, jmeno: ja.jmeno, jsemTo: true, skryty: true });
+      }
+    }
+    return podleZavodu;
+  }, [verejne, ja, moje]);
+
+  // přihlášky k závodu, který z kalendáře zmizel; k odjetým se neukazují
+  const neprirazene = verejne.filter((p) => !ZAVODY.some((z) => z.id === p.zavodId));
+
+  function poUlozeni(vysledek: { klic: string | null; stav: StavOsoby }) {
+    zavriFormular("hlaseni");
+    setHlaseni({ typ: "ulozeno", ...vysledek, nova: !ja });
+    if (vysledek.klic && vysledek.klic !== klic) {
+      ulozKlic(vysledek.klic);
+      setKlic(vysledek.klic); // změna klíče sama spustí nové načtení
     } else {
       setPokus((n) => n + 1);
     }
+  }
+
+  function poSmazani() {
+    zavriFormular("hlaseni");
+    setHlaseni({ typ: "smazano" });
+    setPokus((n) => n + 1);
   }
 
   function zapomen() {
@@ -185,291 +223,349 @@ export function Prihlasky({
     zapomenKlic();
     setKlic(null);
     setJa(null);
+    setFormular(false);
+    setHlaseni(null);
   }
 
-  const podleZavodu = useMemo(() => {
-    const m = new Map<string, Prihlaska[]>();
-    for (const p of verejne) m.set(p.zavodId, [...(m.get(p.zavodId) ?? []), p]);
-    return m;
-  }, [verejne]);
-  const moje = useMemo(
-    () => new Map((ja?.prihlasky ?? []).map((p) => [p.zavodId, p])),
-    [ja],
+  /* ── výběr ───────────────────────────────────────────────────────── */
+
+  const maLidi = (z: Zavod) => lide.has(z.id);
+  const vyber: Record<Filtr, Zavod[]> = {
+    vse: vSezone,
+    s: vSezone.filter(maLidi),
+    moje: vSezone.filter((z) => moje.has(z.id)),
+  };
+  // po smazání poslední vlastní přihlášky filtr „Meine" zmizí
+  const platnyFiltr = vyber[filtr].length > 0 ? filtr : "vse";
+  const vybrane = vyber[platnyFiltr];
+  const mesice = poMesicich(vybrane);
+
+  /* Vedle seznamu je vždycky nějaký závod: vybraný, jinak nejbližší, na který
+     už někdo jede, jinak prostě nejbližší. */
+  const vychozi = siroky && nacteno ? (vybrane.find(maLidi) ?? vybrane[0]) : undefined;
+  const vybrany = vybrane.find((z) => z.id === otevreny) ?? vychozi;
+
+  function otevri(id: string | null) {
+    setOtevreny(id);
+    setFormular(false);
+    setHlaseni(null);
+    zapisAdresu(id);
+  }
+
+  function otevriFormular(id: string) {
+    setOtevreny(id);
+    setHlaseni(null);
+    setFormular(true);
+    zaostri("formular");
+    kRadku(id);
+  }
+
+  /** Fokus dostane zpráva o výsledku, po zrušení zase tlačítko formuláře. */
+  function zavriFormular(fokus: "hlaseni" | "prihlasit") {
+    setFormular(false);
+    zaostri(fokus);
+    if (vybrany) kRadku(vybrany.id);
+  }
+
+  /** Pod řádkem je formulář o hodně delší než seznam lidí, proto se po
+      otevření i zavření srovná poloha. Sloupec se posouvá sám. */
+  function kRadku(id: string) {
+    if (!siroky) requestAnimationFrame(() => posunNa(`mitfahren-${id}`));
+  }
+
+  const vzhled = useCallback((z: Zavod) => (lide.has(z.id) ? "plna" : "prazdna"), [lide]);
+  const popisek = useCallback(
+    (z: Zavod) => {
+      const jede = lide.get(z.id);
+      return jede ? [kratkyNazev(z), kratkaJmena(jede)] : [kratkyNazev(z)];
+    },
+    [lide],
   );
-  // přihlášky k závodu, který z kalendáře zmizel; k odjetým se neukazují
-  const neprirazene = verejne.filter((p) => !znameId.has(p.zavodId));
 
-  const mesice = useMemo(() => {
-    const skupiny = new Map<string, Zavod[]>();
-    for (const z of zavody) {
-      const k = klicMesice(z);
-      skupiny.set(k, [...(skupiny.get(k) ?? []), z]);
-    }
-    return [...skupiny.entries()];
-  }, [zavody]);
-
-  /* Souhrny pro hlavičku a boční panel — jen přihlášky k nadcházejícím
-     závodům, které jsou na stránce vidět. */
-  const budouciId = useMemo(() => new Set(zavody.map((z) => z.id)), [zavody]);
-  const zobrazene = verejne.filter((p) => budouciId.has(p.zavodId));
-  const prehled = {
-    jede: zobrazene.filter((p) => p.ucast === "jede").length,
-    mozna: zobrazene.filter((p) => p.ucast === "mozna").length,
-    nabizi: zobrazene.filter((p) => p.odvoz === "nabizi").length,
-    hleda: zobrazene.filter((p) => p.odvoz === "hleda").length,
-  };
-  const maPrihlasky = (id: string) => (podleZavodu.get(id)?.length ?? 0) > 0 || moje.has(id);
-  // vlastní přihláška ještě neschválené osoby ve veřejném seznamu chybí
-  const pocetPrihlasek = (id: string) =>
-    (podleZavodu.get(id)?.length ?? 0) + (moje.has(id) && ja?.stav !== "schvaleno" ? 1 : 0);
-  const pocty: Record<Filtr, number> = {
-    vse: zavody.length,
-    s: zavody.filter((z) => maPrihlasky(z.id)).length,
-    moje: zavody.filter((z) => moje.has(z.id)).length,
-  };
-  const vybrane = mesice
-    .map(([k, zz]) => {
-      const vyber = zz.filter(
-        (z) => filtr === "vse" || (filtr === "s" ? maPrihlasky(z.id) : moje.has(z.id)),
+  /** Lidé u vybraného závodu, nebo místo nich formulář. */
+  function obsah(z: Zavod) {
+    if (!nacteno) return <p className="lide-prazdno">Anmeldungen werden geladen …</p>;
+    if (formular) {
+      return (
+        <FormularPrihlasky
+          key={z.id}
+          zavod={z}
+          moje={moje.get(z.id)}
+          ja={ja}
+          klic={klic}
+          zavri={() => zavriFormular("prihlasit")}
+          poUlozeni={poUlozeni}
+          poSmazani={poSmazani}
+        />
       );
-      return [k, vyber] as const;
-    })
-    .filter(([, zz]) => zz.length > 0);
-
-  const dalsi = zavody.find((z) => z.datum !== null);
-  const dalsiDatum = dalsi?.datum ? new Date(dalsi.datum + "T12:00:00") : null;
-  const dniDalsi = dalsi?.datum ? dniDo(dalsi.datum, dnesniDatum()) : 0;
-
-  function skocNaMesic(k: string) {
-    const klidne = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document
-      .getElementById(`mitfahren-mesic-${k}`)
-      ?.scrollIntoView({ behavior: klidne ? "auto" : "smooth", block: "start" });
+    }
+    const jede = lide.get(z.id) ?? [];
+    return (
+      <>
+        {hlaseni && <HlaseniPoOdeslani hlaseni={hlaseni} />}
+        {jede.length > 0 ? (
+          <ul className="lide">
+            {jede.map((c, i) => (
+              <Ucastnik key={i} clovek={c} />
+            ))}
+          </ul>
+        ) : (
+          !hlaseni && <p className="lide-prazdno">Hier fährt noch niemand mit.</p>
+        )}
+        <div className="detail-akce">
+          <button className="tlacitko" id="prihlasit" onClick={() => otevriFormular(z.id)}>
+            {moje.has(z.id) ? "Anmeldung ändern" : "Ich fahre mit"}
+          </button>
+          <a className="tlacitko tlacitko--obrys" href={`#zavod/${z.id}`}>
+            Im Kalender ansehen
+          </a>
+        </div>
+      </>
+    );
   }
 
   return (
-    <div className="obal" lang="de">
-      <header className="hlavicka">
-        <a className="zpet" href="#">
-          ← Zum Kalender
-        </a>
-        <h1>
-          Wer fährt mit?
-          <br />
-          <span className="tlumene">Anmeldungen</span>
-        </h1>
-        <p>
-          Trag dich für ein Rennen ein, damit die anderen wissen, dass du dabei
-          bist — oder vielleicht dabei bist. Gern mit Tempo und ob du eine
-          Mitfahrgelegenheit hast oder suchst. Deine Anmeldung kannst du jederzeit
-          ändern.
-        </p>
-        <div className="hlavicka-pata">
-          <span className="cip">
-            <strong>{zavody.length} Rennen</strong> zur Auswahl
-          </span>
-          {stav === "hotovo" && (
-            <span className="cip">
-              <strong>{prehled.jede} dabei</strong> · {prehled.mozna} vielleicht
-            </span>
-          )}
+    <TextyContext.Provider value={DE}>
+      <Pohori
+        key={sezona}
+        zavody={vSezone}
+        mesice={osa}
+        dnes={dnes}
+        vybrany={vybrany?.id ?? null}
+        vzhled={vzhled}
+        popisek={popisek}
+        odkaz={(z) => `#mitfahren/${z.id}`}
+      >
+        <Hlavicka stranka="prihlasky" />
+        <div className="titul titul--prihlasky">
+          <h1 data-prekazka>Wer fährt mit?</h1>
+          <div className="uvod" data-prekazka>
+            <p>
+              Such dir ein Rennen aus und trag dich ein, fix oder vielleicht. So wissen die
+              anderen, wer kommt, wie schnell ihr fahrt und wo im Auto noch Platz ist.
+            </p>
+            <p>Ein Berg bekommt Farbe, sobald jemand mitfährt.</p>
+          </div>
+          <div className="sezony" role="group" aria-label={DE.vyberSezony} data-prekazka>
+            {sezony.length > 1
+              ? sezony.map((s) => (
+                  <button key={s} aria-pressed={sezona === s} onClick={() => setSezona(s)}>
+                    {s}
+                  </button>
+                ))
+              : sezona}
+          </div>
         </div>
-        {/* na širších displejích karta nejbližšího závodu vpravo */}
-        {dalsi && dalsiDatum && (
-          <a className="hero-karta" href={`#mitfahren/${dalsi.id}`}>
-            <span className="hero-karta-popisek">{DE.nejblizsiZavod}</span>
-            <span className="hero-karta-odpocet">
-              {DE.zaDni(dniDalsi)}
-            </span>
-            <span className="hero-karta-nazev">{dalsi.nazev}</span>
-            <span className="hero-karta-info">
-              <Vlajka zeme={dalsi.zeme} />
-              {DE.dnyZkratky[dalsiDatum.getDay()]} {dalsiDatum.getDate()}.{" "}
-              {dalsiDatum.getMonth() + 1}. {dalsiDatum.getFullYear()} · {dalsi.misto}
-            </span>
-            <span className="hero-karta-cisla">
-              <span>{stav === "hotovo" ? shrnuti(podleZavodu.get(dalsi.id) ?? []) : "…"}</span>
-              <span className="hero-karta-akce">
-                {moje.has(dalsi.id) ? "Ändern →" : "Ich fahre mit →"}
-              </span>
-            </span>
-          </a>
-        )}
-      </header>
+      </Pohori>
+      <Silnice mesice={osa} dnes={dnes} sObsahem={mesice.map(([k]) => k)} />
 
-      <div className="rozlozeni">
-        <aside className="bocni">
-          {stav === "hotovo" && ja && klic && <MujPanel ja={ja} klic={klic} zapomen={zapomen} />}
-
-          {stav === "hotovo" && (
-            <div className="pr-panel">
-              <div className="panel-titulek">Anzeigen</div>
-              <div className="pr-filtry">
-                {FILTRY.filter(([hodnota]) => hodnota !== "moje" || pocty.moje > 0).map(
-                  ([hodnota, popis]) => (
-                    <button
-                      key={hodnota}
-                      className={"prepinac pr-filtr" + (filtr === hodnota ? " aktivni" : "")}
-                      aria-pressed={filtr === hodnota}
-                      onClick={() => setFiltr(hodnota)}
-                    >
-                      <span>{popis}</span>
-                      <span className="pr-filtr-pocet">{pocty[hodnota]}</span>
-                    </button>
-                  ),
-                )}
-              </div>
-            </div>
-          )}
-
-          {stav === "hotovo" && (
-            <div className="pr-panel pr-prehled">
-              <div className="panel-titulek">Übersicht</div>
-              <div className="pr-prehled-mrizka">
-                <div className="pr-cislo">
-                  <strong>{prehled.jede}</strong>
-                  <span>dabei</span>
-                </div>
-                <div className="pr-cislo">
-                  <strong>{prehled.mozna}</strong>
-                  <span>vielleicht</span>
-                </div>
-                <div className="pr-cislo pr-cislo--nabizi">
-                  <strong>{prehled.nabizi}</strong>
-                  <span>bieten Mitfahrt</span>
-                </div>
-                <div className="pr-cislo pr-cislo--hleda">
-                  <strong>{prehled.hleda}</strong>
-                  <span>suchen Mitfahrt</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {stav === "hotovo" && vybrane.length > 0 && (
-            <nav className="mesice-nav" aria-label={DE.mesiceNadpis}>
-              <span className="panel-titulek">{DE.mesiceNadpis}</span>
-              {vybrane.map(([k, zz]) => (
-                <button key={k} className="mesice-nav-polozka" onClick={() => skocNaMesic(k)}>
-                  <span className="mesice-nav-nazev">
-                    {DE.mesice[Number(k.slice(5)) - 1].slice(0, 3)} {k.slice(0, 4)}
-                  </span>
-                  {/* plná tečka = závod, na který už se někdo přihlásil */}
-                  <span className="mesice-nav-tecky" aria-hidden="true">
-                    {zz.map((z) => (
-                      <span
-                        key={z.id}
-                        className={
-                          maPrihlasky(z.id) ? "mesice-nav-tecka--plna" : "mesice-nav-tecka--tbc"
-                        }
-                      />
-                    ))}
-                  </span>
-                  <span className="mesice-nav-pocet" title="Anmeldungen">
-                    {zz.reduce((n, z) => n + pocetPrihlasek(z.id), 0)}
-                  </span>
-                </button>
-              ))}
-            </nav>
-          )}
-        </aside>
-
-        <main className="hlavni">
-          {stav === "vypnuto" && (
-            <div className="prazdno">
-              <p>Die Anmeldung ist noch nicht freigeschaltet. Schau bald wieder vorbei.</p>
-            </div>
-          )}
-
-          {stav === "nacitam" && (
-            <div className="prazdno">
-              <p>Anmeldungen werden geladen …</p>
-            </div>
-          )}
-
-          {stav === "chyba" && (
-            <div className="prazdno">
-              <p>Die Anmeldungen konnten nicht geladen werden.</p>
-              <p className="pr-chyba">{chyba}</p>
-              <button className="prepinac aktivni" onClick={() => setPokus((n) => n + 1)}>
-                Erneut versuchen
-              </button>
-            </div>
-          )}
-
-          {stav === "hotovo" && vybrane.length === 0 && (
-            <div className="prazdno">
-              <p>In dieser Auswahl gibt es noch keine Anmeldungen.</p>
-            </div>
-          )}
-
-          {stav === "hotovo" &&
-            vybrane.map(([klicMes, zavodyMesice]) => (
-              <section key={klicMes} id={`mitfahren-mesic-${klicMes}`}>
-                <div className="mesic-hlava">
-                  {/* stránka sahá přes dvě sezóny, proto i s rokem */}
-                  <h2>
-                    {DE.mesice[Number(klicMes.slice(5)) - 1]} {klicMes.slice(0, 4)}
-                  </h2>
-                  <div className="cara" />
-                  <span className="pocet">{DE.pocetZavodu(zavodyMesice.length)}</span>
-                </div>
-                <div className="seznam">
-                  {zavodyMesice.map((z) => (
-                    <ZavodSPrihlaskami
-                      key={z.id}
-                      zavod={z}
-                      prihlasky={podleZavodu.get(z.id) ?? []}
-                      moje={moje.get(z.id)}
-                      ja={ja}
-                      klic={klic}
-                      cil={z.id === cilovyZavod}
-                      otevreno={otevreny === z.id}
-                      prepni={() => setOtevreny(otevreny === z.id ? null : z.id)}
-                      poUlozeni={poUlozeni}
-                      poSmazani={() => {
-                        setOtevreny(null);
-                        setPokus((n) => n + 1);
-                      }}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-
-          {stav === "hotovo" && neprirazene.length > 0 && (
-            <section>
-              <div className="mesic-hlava">
-                <h2>Weitere Anmeldungen</h2>
-                <div className="cara" />
-              </div>
-              <div className="seznam">
-                <div className="pr-zavod">
-                  <ul className="pr-seznam">
-                    {neprirazene.map((p, i) => (
-                      <Ucastnik key={i} p={p} sZavodem />
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </section>
-          )}
-
-          <p className="poznamka">
-            Mit der Anmeldung erscheinen dein Name und deine Angaben öffentlich auf
-            dieser Seite, sobald du einmal freigegeben wurdest. Gib deshalb nur an,
-            was alle sehen dürfen — Vorname und Initial reichen.
+      <div className="sirka stranka">
+        {stav === "vypnuto" && (
+          <p className="prazdno">
+            Die Anmeldung ist noch nicht freigeschaltet. Schau bald wieder vorbei.
           </p>
-        </main>
+        )}
+
+        {stav === "chyba" && (
+          <div className="prazdno" role="alert">
+            <p>Die Anmeldungen konnten nicht geladen werden. Prüf deine Verbindung.</p>
+            <p className="tlumene">{chyba}</p>
+            <button className="tlacitko" onClick={() => setPokus((n) => n + 1)}>
+              Noch einmal versuchen
+            </button>
+          </div>
+        )}
+
+        {(stav === "nacitam" || nacteno) && (
+          <>
+            <search className="filtr">
+              {!nacteno ? (
+                <p className="filtr-text" role="status">
+                  Anmeldungen werden geladen …
+                </p>
+              ) : lide.size === 0 ? (
+                <p className="filtr-text">Noch ist niemand eingetragen. Mach den Anfang.</p>
+              ) : (
+                <div className="volby" role="group" aria-label={DE.vyberPohledu}>
+                  {FILTRY.filter(([hodnota]) => hodnota === "vse" || vyber[hodnota].length > 0).map(
+                    ([hodnota, popis]) => (
+                      <button
+                        key={hodnota}
+                        aria-pressed={platnyFiltr === hodnota}
+                        onClick={() => setFiltr(hodnota)}
+                      >
+                        {popis} <small>{vyber[hodnota].length}</small>
+                      </button>
+                    ),
+                  )}
+                </div>
+              )}
+              {nacteno && <Prehled zavody={vSezone} verejne={verejne} />}
+            </search>
+
+            {ja && klic && <MujPruh ja={ja} klic={klic} zapomen={zapomen} />}
+
+            <div className="rozlozeni">
+              <main>
+                {vSezone.length === 0 && (
+                  <p className="prazdno">
+                    Gerade steht kein Rennen an. Sobald die nächste Saison im Kalender ist,
+                    kannst du dich hier wieder eintragen.
+                  </p>
+                )}
+                {mesice.map(([klicMes, zavodyMesice]) => (
+                  <section key={klicMes} id={`mesic-${klicMes}`} className="mesic">
+                    <h2>
+                      {DE.mesice[Number(klicMes.slice(5)) - 1]}{" "}
+                      <small>{DE.pocetZavodu(zavodyMesice.length)}</small>
+                    </h2>
+                    {poVikendech(zavodyMesice).map((vikend) => (
+                      <ul key={vikend[0].id} className="vikend">
+                        {vikend.map((z, i) => {
+                          const jeVybrany = vybrany?.id === z.id;
+                          return (
+                            <RadekSLidmi
+                              key={z.id}
+                              zavod={z}
+                              lide={lide.get(z.id) ?? []}
+                              sDatem={i === 0 || vikend[i - 1].datum !== z.datum}
+                              vybrany={jeVybrany}
+                              siroky={siroky}
+                              naKlik={(klik) => {
+                                otevri(!siroky && jeVybrany ? null : z.id);
+                                if (siroky) doSloupce(klik);
+                              }}
+                            >
+                              {!siroky && jeVybrany && (
+                                <div className="detail">
+                                  <Poznamky zavod={z} vDetailu />
+                                  {obsah(z)}
+                                </div>
+                              )}
+                            </RadekSLidmi>
+                          );
+                        })}
+                      </ul>
+                    ))}
+                  </section>
+                ))}
+
+                {neprirazene.length > 0 && platnyFiltr !== "moje" && (
+                  <section className="mesic">
+                    <h2>Weitere Anmeldungen</h2>
+                    <ul className="lide">
+                      {neprirazene.map((p, i) => (
+                        <Ucastnik key={i} clovek={{ ...p, jsemTo: false, skryty: false }} sZavodem />
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </main>
+
+              {siroky && vybrany && (
+                <Sloupec obsah={vybrany.id + formular}>
+                  <div className="detail detail--sloupec">
+                    {!formular && <ObrazTras trasy={vybrany.trasy} />}
+                    <DetailNadpis zavod={vybrany} />
+                    {obsah(vybrany)}
+                  </div>
+                </Sloupec>
+              )}
+
+              <footer className="paticka">
+                <p>
+                  Dein Name und deine Angaben sind öffentlich, sobald du einmal freigegeben
+                  bist. Gib nur an, was alle sehen dürfen, Vorname und Initial reichen.
+                </p>
+                <p>
+                  Das hier ist keine Anmeldung beim Veranstalter. Die machst du auf der
+                  Website des Rennens.
+                </p>
+                <p>{DE.stupne}</p>
+              </footer>
+            </div>
+          </>
+        )}
       </div>
-    </div>
+    </TextyContext.Provider>
   );
 }
 
-function MujPanel({ ja, klic, zapomen }: { ja: Ja; klic: string; zapomen: () => void }) {
+/* ── pomocné ──────────────────────────────────────────────────────────── */
+
+/** Vybraný závod do adresy, ať se dá poslat dál; stránku to nepřenačte. */
+function zapisAdresu(zavod: string | null) {
+  const zaklad = window.location.pathname + window.location.search;
+  window.history.replaceState(null, "", `${zaklad}#mitfahren${zavod ? `/${zavod}` : ""}`);
+}
+
+/** Klávesnice a čtečka pokračují v tom, co se právě objevilo. */
+function zaostri(id: string) {
+  requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
+}
+
+const sVyhradou = (c: Clovek) => (c.ucast === "mozna" ? `vielleicht ${c.jmeno}` : c.jmeno);
+
+/** Jména do popisku hory: všechna, dokud se vejdou, jinak první a počet. */
+function kratkaJmena(lide: Clovek[]): string {
+  const vsechna = lide.map(sVyhradou).join(", ");
+  if (vsechna.length <= 36) return vsechna;
+  const prvni = sVyhradou(lide[0]);
+  const zbytek = lide.length > 1 ? ` und ${lide.length - 1} mehr` : "";
+  return (prvni.length > 24 ? `${prvni.slice(0, 23)}…` : prvni) + zbytek;
+}
+
+/* ── části stránky ────────────────────────────────────────────────────── */
+
+/** Kolik lidí jede a jak je to s auty, jednou větou; počítá jen závody sezóny. */
+function Prehled({ zavody, verejne }: { zavody: Zavod[]; verejne: Prihlaska[] }) {
+  const id = new Set(zavody.map((z) => z.id));
+  const p = verejne.filter((v) => id.has(v.zavodId));
+  const pocet = (podminka: (v: Prihlaska) => boolean) => p.filter(podminka).length;
+  const nabizi = pocet((v) => v.odvoz === "nabizi");
+  const hleda = pocet((v) => v.odvoz === "hleda");
+  const casti: [number, string][] = [
+    [pocet((v) => v.ucast === "jede"), "fix dabei"],
+    [pocet((v) => v.ucast === "mozna"), "vielleicht"],
+    [nabizi, nabizi === 1 ? "bietet eine Mitfahrt an" : "bieten eine Mitfahrt an"],
+    [hleda, hleda === 1 ? "sucht eine Mitfahrt" : "suchen eine Mitfahrt"],
+  ];
+  const veta = casti
+    .filter(([n]) => n > 0)
+    .map(([n, co]) => `${n} ${co}`)
+    .join(", ");
+  return veta ? <p className="filtr-text">{veta}</p> : null;
+}
+
+function MujPruh({ ja, klic, zapomen }: { ja: Ja; klic: string; zapomen: () => void }) {
+  const [sOdkazem, setSOdkazem] = useState(false);
+  return (
+    <section className="ja" aria-label="Deine Anmeldungen">
+      <p>
+        Angemeldet als <strong>{ja.jmeno}</strong>
+        <br />
+        {STAV_OSOBY[ja.stav]}
+      </p>
+      <div className="ja-akce">
+        <button
+          className="odkaz"
+          aria-expanded={sOdkazem}
+          onClick={() => setSOdkazem(!sOdkazem)}
+        >
+          Persönlicher Link
+        </button>
+        <button className="odkaz" onClick={zapomen}>
+          Auf diesem Gerät abmelden
+        </button>
+      </div>
+      {sOdkazem && <OsobniOdkaz klic={klic} />}
+    </section>
+  );
+}
+
+function OsobniOdkaz({ klic }: { klic: string }) {
   const [zkopirovano, setZkopirovano] = useState(false);
   const odkaz = osobniOdkaz(klic);
-  const s = STAV_OSOBY[ja.stav];
 
   function kopirovat() {
     navigator.clipboard
@@ -479,381 +575,101 @@ function MujPanel({ ja, klic, zapomen }: { ja: Ja; klic: string; zapomen: () => 
   }
 
   return (
-    <div className="pr-ja">
-      <div className="pr-ja-hlava">
-        <span>
-          Angemeldet als <strong>{ja.jmeno}</strong>
-        </span>
-        <span className={`pr-stav pr-stav--${ja.stav}`}>{s.stitek}</span>
-      </div>
-      <p className="pr-ja-popis">{s.popis}</p>
-      <label className="pr-ja-popisek" htmlFor="osobni-odkaz">
-        Dein persönlicher Link — damit änderst du deine Anmeldungen auch auf einem
-        anderen Gerät. Nicht weitergeben.
+    <div className="osobni-odkaz">
+      <label htmlFor="osobni-odkaz">
+        Mit diesem Link änderst du deine Anmeldungen auch auf einem anderen Gerät. Gib ihn
+        nicht weiter.
       </label>
-      <div className="pr-odkaz-radek">
-        <input id="osobni-odkaz" readOnly value={odkaz} onFocus={(e) => e.target.select()} />
-        <button className="prepinac aktivni" onClick={kopirovat}>
-          {zkopirovano ? "Kopiert ✓" : "Kopieren"}
-        </button>
-      </div>
-      <button className="pr-zapomen" onClick={zapomen}>
-        Auf diesem Gerät abmelden
+      <input id="osobni-odkaz" readOnly value={odkaz} onFocus={(e) => e.target.select()} />
+      <button className="tlacitko" onClick={kopirovat}>
+        {zkopirovano ? "Kopiert" : "Kopieren"}
       </button>
     </div>
   );
 }
 
-function ZavodSPrihlaskami({
-  zavod,
-  prihlasky,
-  moje,
-  ja,
-  klic,
-  cil,
-  otevreno,
-  prepni,
-  poUlozeni,
-  poSmazani,
-}: {
-  zavod: Zavod;
-  prihlasky: Prihlaska[];
-  moje: Udaje | undefined;
-  ja: Ja | null;
-  klic: string | null;
-  cil: boolean;
-  otevreno: boolean;
-  prepni: () => void;
-  poUlozeni: (novyKlic: string | null) => void;
-  poSmazani: () => void;
-}) {
-  const datum = zavod.datum ? new Date(zavod.datum + "T12:00:00") : null;
-  const jede = prihlasky.filter((p) => p.ucast === "jede");
-  const mozna = prihlasky.filter((p) => p.ucast === "mozna");
-  const pocet = shrnuti(prihlasky);
-  // vlastní přihlášku bez schválení vidí jen autor
-  const mojeSkryta = moje && ja && ja.stav !== "schvaleno";
-
+function HlaseniPoOdeslani({ hlaseni }: { hlaseni: Hlaseni }) {
   return (
-    <div className={"pr-zavod" + (cil ? " pr-zavod--cil" : "")} id={`mitfahren-${zavod.id}`}>
-      <div className="pr-hlava">
-        <div className="radek-datum">
-          {datum ? (
-            <>
-              <div className="radek-den">{datum.getDate()}</div>
-              <div className="radek-den-tydne">{DE.dnyZkratky[datum.getDay()]}</div>
-            </>
-          ) : (
-            <div className="radek-tbc">{DE.tbc}</div>
-          )}
-        </div>
-        <div className="radek-stred">
-          <div className="radek-titulek">
-            <span className="radek-nazev">{zavod.nazev}</span>
-            {zavod.format === "time-trial" && (
-              <span className="odznak odznak--casovka">{DE.casovka}</span>
-            )}
-          </div>
-          <div className="radek-misto">
-            <Vlajka zeme={zavod.zeme} />
-            <span className="zeme-kod">{zavod.zeme}</span>
-            {zavod.misto} · {zavod.region}
-          </div>
-        </div>
-        <div className="pr-akce">
-          <span className="pr-pocet">{pocet}</span>
-          <button
-            className={"pr-tlacitko" + (otevreno ? " pr-tlacitko--otevrene" : "")}
-            aria-expanded={otevreno}
-            aria-controls={`formular-${zavod.id}`}
-            onClick={prepni}
-          >
-            {otevreno ? "Schließen" : moje ? "Ändern" : "Ich fahre mit →"}
-          </button>
-        </div>
-      </div>
-      {otevreno && (
-        <Formular
-          zavod={zavod}
-          moje={moje}
-          ja={ja}
-          klic={klic}
-          poUlozeni={poUlozeni}
-          poSmazani={poSmazani}
-        />
-      )}
-      {(prihlasky.length > 0 || mojeSkryta) && (
-        <ul className="pr-seznam">
-          {[...jede, ...mozna].map((p, i) => (
-            <Ucastnik key={i} p={p} jaJmeno={ja?.stav === "schvaleno" ? ja.jmeno : null} />
-          ))}
-          {mojeSkryta && ja && (
-            <Ucastnik
-              p={{ ...moje, jmeno: ja.jmeno }}
-              jaJmeno={ja.jmeno}
-              stavOsoby={ja.stav}
-            />
-          )}
-        </ul>
+    <div className="hlaseni" id="hlaseni" tabIndex={-1} role="status">
+      {hlaseni.typ === "smazano" ? (
+        <p>Deine Anmeldung für dieses Rennen ist gelöscht.</p>
+      ) : (
+        <>
+          <p>
+            <strong>Danke!</strong> {PO_ULOZENI[hlaseni.stav]}
+          </p>
+          {hlaseni.nova && hlaseni.klic && <OsobniOdkaz klic={hlaseni.klic} />}
+        </>
       )}
     </div>
   );
 }
 
-function Formular({
-  zavod,
-  moje,
-  ja,
-  klic,
-  poUlozeni,
-  poSmazani,
-}: {
+interface PropsRadku {
   zavod: Zavod;
-  moje: Udaje | undefined;
-  ja: Ja | null;
-  klic: string | null;
-  poUlozeni: (novyKlic: string | null) => void;
-  poSmazani: () => void;
-}) {
-  const [jmeno, setJmeno] = useState(ja?.jmeno ?? "");
-  const [ucast, setUcast] = useState<Ucast>(moje?.ucast ?? "jede");
-  const [trasa, setTrasa] = useState(moje?.trasa ?? "");
-  const [tempo, setTempo] = useState(moje?.tempo ?? "");
-  const [odvoz, setOdvoz] = useState<Odvoz | "">(moje?.odvoz ?? "");
-  const [komentar, setKomentar] = useState(moje?.komentar ?? "");
-  const [souhlas, setSouhlas] = useState(false);
-  const [past, setPast] = useState("");
-  const [stav, setStav] = useState<"vyplnuje" | "odesila" | "ulozeno">("vyplnuje");
-  const [vysledek, setVysledek] = useState<StavOsoby>("ceka");
-  const [chyba, setChyba] = useState<KodChyby | null>(null);
+  lide: Clovek[];
+  sDatem: boolean;
+  vybrany: boolean;
+  siroky: boolean;
+  naKlik: (klik: { detail: number }) => void;
+  children?: ReactNode;
+}
 
-  const id = (pole: string) => `${zavod.id}-${pole}`;
-  const trasy = [...new Set([...zavod.trasy.map((t) => t.nazev), ...(trasa ? [trasa] : [])])];
-  const novaOsoba = !ja;
-
-  async function odeslat(e: FormEvent) {
-    e.preventDefault();
-    setChyba(null);
-    setStav("odesila");
-    try {
-      const odpoved = await ulozPrihlasku({
-        klic,
-        zavodId: zavod.id,
-        zavod: zavod.nazev,
-        jmeno: jmeno.trim(),
-        ucast,
-        trasa,
-        tempo: tempo.trim(),
-        odvoz,
-        komentar: komentar.trim(),
-        souhlas,
-        web: past,
-      });
-      setVysledek(odpoved.stav);
-      setStav("ulozeno");
-      poUlozeni(odpoved.klic);
-    } catch (err) {
-      setChyba(err instanceof ChybaPrihlasky ? err.kod : "sit");
-      setStav("vyplnuje");
-    }
-  }
-
-  async function smazat() {
-    if (!klic || !window.confirm(`Anmeldung für ${zavod.nazev} löschen?`)) return;
-    setChyba(null);
-    setStav("odesila");
-    try {
-      await smazPrihlasku(klic, zavod.id);
-      poSmazani();
-    } catch (err) {
-      setChyba(err instanceof ChybaPrihlasky ? err.kod : "sit");
-      setStav("vyplnuje");
-    }
-  }
-
-  if (stav === "ulozeno") {
-    return (
-      <div className="pr-formular pr-formular--hotovo" id={`formular-${zavod.id}`} role="status">
-        <strong>Danke, {jmeno.trim()}!</strong> {PO_ULOZENI[vysledek]}
-        {novaOsoba && (
-          <> Oben findest du deinen persönlichen Link, mit dem du die Anmeldung später ändern kannst.</>
-        )}
-      </div>
-    );
-  }
-
+function RadekSLidmi({ zavod, lide, sDatem, vybrany, siroky, naKlik, children }: PropsRadku) {
+  const jmena = (ucast: Prihlaska["ucast"]) =>
+    lide
+      .filter((c) => c.ucast === ucast)
+      .map((c) => c.jmeno + (c.jsemTo ? " (du)" : ""))
+      .join(", ");
+  const [jede, mozna] = [jmena("jede"), jmena("mozna")];
   return (
-    <form className="pr-formular" id={`formular-${zavod.id}`} onSubmit={odeslat}>
-      <div className="pr-pole">
-        <label htmlFor={id("jmeno")}>Name *</label>
-        <input
-          id={id("jmeno")}
-          value={jmeno}
-          onChange={(e) => setJmeno(e.target.value)}
-          required
-          maxLength={40}
-          autoComplete="given-name"
-          placeholder="Vorname und Initial, z. B. Kevin H."
-        />
-        {ja && <span className="pr-napoveda">Gilt für alle deine Anmeldungen.</span>}
-      </div>
-
-      <fieldset className="pr-pole">
-        <legend>Teilnahme *</legend>
-        <div className="pr-volby">
-          {(
-            [
-              ["jede", "Ich fahre mit"],
-              ["mozna", "Vielleicht"],
-            ] as const
-          ).map(([hodnota, popis]) => (
-            <label key={hodnota} className="pr-volba">
-              <input
-                type="radio"
-                name={id("ucast")}
-                value={hodnota}
-                checked={ucast === hodnota}
-                onChange={() => setUcast(hodnota)}
-              />
-              {popis}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="pr-radek-poli">
-        {trasy.length > 0 && (
-          <div className="pr-pole">
-            <label htmlFor={id("trasa")}>Strecke</label>
-            <select id={id("trasa")} value={trasa} onChange={(e) => setTrasa(e.target.value)}>
-              <option value="">noch offen</option>
-              {trasy.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="pr-pole">
-          <label htmlFor={id("tempo")}>Tempo</label>
-          <input
-            id={id("tempo")}
-            value={tempo}
-            onChange={(e) => setTempo(e.target.value)}
-            maxLength={60}
-            placeholder="z. B. 28–30 km/h oder gemütlich"
-          />
-        </div>
-      </div>
-
-      <fieldset className="pr-pole">
-        <legend>Mitfahrgelegenheit</legend>
-        <div className="pr-volby">
-          {ODVOZ_VOLBY.map(([hodnota, popis]) => (
-            <label key={hodnota || "zadna"} className="pr-volba">
-              <input
-                type="radio"
-                name={id("odvoz")}
-                value={hodnota}
-                checked={odvoz === hodnota}
-                onChange={() => setOdvoz(hodnota)}
-              />
-              {popis}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="pr-pole">
-        <label htmlFor={id("komentar")}>Kommentar</label>
-        <textarea
-          id={id("komentar")}
-          value={komentar}
-          onChange={(e) => setKomentar(e.target.value)}
-          maxLength={500}
-          rows={3}
-          placeholder="z. B. Start aus Wien, wie man dich erreicht (Strava, Instagram)"
-        />
-      </div>
-
-      {/* past na roboty — člověk ji nevidí ani na ni nenarazí klávesnicí */}
-      <div className="pr-past" aria-hidden="true">
-        <label htmlFor={id("web")}>Website</label>
-        <input
-          id={id("web")}
-          value={past}
-          onChange={(e) => setPast(e.target.value)}
-          tabIndex={-1}
-          autoComplete="off"
-        />
-      </div>
-
-      {novaOsoba && (
-        <label className="pr-volba pr-souhlas">
-          <input
-            type="checkbox"
-            checked={souhlas}
-            onChange={(e) => setSouhlas(e.target.checked)}
-            required
-          />
-          Ich bin einverstanden, dass mein Name und meine Angaben nach der Freigabe
-          öffentlich auf dieser Seite erscheinen. *
-        </label>
-      )}
-
-      {chyba && (
-        <p className="pr-formular-chyba" role="alert">
-          {CHYBY[chyba]}
-        </p>
-      )}
-
-      <div className="pr-tlacitka">
-        <button className="pr-tlacitko" type="submit" disabled={stav === "odesila"}>
-          {stav === "odesila" ? "Wird gesendet …" : moje ? "Änderung speichern" : "Anmeldung absenden"}
-        </button>
-        {moje && klic && (
-          <button type="button" className="pr-smazat" onClick={smazat} disabled={stav === "odesila"}>
-            Abmelden
-          </button>
-        )}
-      </div>
-    </form>
+    <li
+      className={
+        "radek" +
+        (vybrany ? " radek--vybrany" : "") +
+        (lide.length === 0 ? " radek--bez-lidi" : "")
+      }
+      id={`mitfahren-${zavod.id}`}
+    >
+      <button
+        className="radek-tlacitko"
+        onClick={naKlik}
+        aria-expanded={siroky ? undefined : vybrany}
+        aria-current={siroky && vybrany ? "true" : undefined}
+      >
+        <RadekDatum zavod={zavod} viditelne={sDatem} />
+        <span className="radek-stred">
+          <span className="radek-nazev">{zavod.nazev}</span>
+          <span className="radek-misto">
+            <Vlajka zeme={zavod.zeme} />
+            {zavod.misto}
+          </span>
+        </span>
+        <HoryTras trasy={zavod.trasy} />
+        <span className="radek-lide">
+          {jede && <strong>{jede}</strong>}
+          {mozna && <span>vielleicht {mozna}</span>}
+          {lide.length === 0 && <span className="jen-ctecka">noch niemand</span>}
+        </span>
+      </button>
+      {children}
+    </li>
   );
 }
 
-function Ucastnik({
-  p,
-  sZavodem = false,
-  jaJmeno = null,
-  stavOsoby,
-}: {
-  p: Prihlaska;
-  sZavodem?: boolean;
-  jaJmeno?: string | null;
-  stavOsoby?: StavOsoby;
-}) {
-  const udaje = [sZavodem ? p.zavod : "", p.trasa, p.tempo].filter(Boolean).join(" · ");
-  const jsemTo = jaJmeno !== null && p.jmeno === jaJmeno;
+function Ucastnik({ clovek: c, sZavodem = false }: { clovek: Clovek; sZavodem?: boolean }) {
+  const jizda = [sZavodem && c.zavod, c.trasa, c.tempo].filter(Boolean).join(", ");
   return (
-    <li className={"pr-ucastnik" + (jsemTo ? " pr-ucastnik--ja" : "")}>
-      <div className="pr-radek">
-        <span className="pr-jmeno">
-          {p.jmeno}
-          {jsemTo && <span className="pr-du"> (du)</span>}
-        </span>
-        {p.ucast === "mozna" && <span className="pr-mozna">vielleicht</span>}
-        {udaje && <span className="pr-udaje">{udaje}</span>}
-        {p.odvoz && (
-          <span className={`pr-odvoz pr-odvoz--${p.odvoz}`}>{ODVOZ_STITEK[p.odvoz]}</span>
-        )}
-        {stavOsoby && (
-          <span className={`pr-stav pr-stav--${stavOsoby}`}>
-            {STAV_OSOBY[stavOsoby].stitek} · nur für dich sichtbar
-          </span>
-        )}
-      </div>
-      {p.komentar && <p className="pr-komentar">{p.komentar}</p>}
+    <li>
+      <p>
+        <strong>{c.jmeno}</strong>
+        {c.jsemTo && " (du)"}
+        {c.ucast === "mozna" && ", vielleicht"}
+      </p>
+      {jizda && <p>{jizda}</p>}
+      {c.odvoz && <p>{ODVOZ[c.odvoz]}</p>}
+      {c.komentar && <p className="lide-komentar">{c.komentar}</p>}
+      {c.skryty && <p className="tlumene">Noch nicht freigegeben, nur für dich sichtbar</p>}
     </li>
   );
 }

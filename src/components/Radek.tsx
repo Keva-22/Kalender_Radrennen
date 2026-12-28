@@ -1,145 +1,102 @@
+import type { ReactNode } from "react";
 import type { Zavod } from "../types";
-import { cislo, nejdelsiTrasa, profilTrasy, profilZavodu } from "../ui";
+import { cislo, nejdelsiTrasa, profilZavodu } from "../ui";
 import { useTexty } from "../i18n";
 import { dnesniDatum, jeBudouci } from "../prihlasky";
-import { Detail } from "./Detail";
+import { Poznamky } from "./Detail";
+import { HoryTras } from "./HoryTras";
 import { Vlajka } from "./Vlajka";
 
-/* Převýšení na kilometr, při kterém je profilový pruh vyplněný na 100 %. */
-const MAX_POMER_PRUHU = 28;
+/* Řádek seznamu. Na širokém displeji vybírá závod do sloupce vedle, na užším
+   pod sebou otevře detail (children). */
 
 interface Props {
   zavod: Zavod;
-  otevreno: boolean;
-  prepni: () => void;
+  /** Datum se píše jen u prvního závodu dne, u dalších ho slyší čtečka. */
+  sDatem: boolean;
+  vybrany: boolean;
+  siroky: boolean;
+  naKlik: (klik: { detail: number }) => void;
+  children?: ReactNode;
 }
 
-export function Radek({ zavod, otevreno, prepni }: Props) {
+export function Radek({ zavod, sDatem, vybrany, siroky, naKlik, children }: Props) {
   const t = useTexty();
-  const p = profilZavodu(zavod);
-  const datum = zavod.datum ? new Date(zavod.datum + "T12:00:00") : null;
-  const probehlo = !jeBudouci(zavod, dnesniDatum());
-  // Vpravo vždy nejdelší trasa. Když u ní převýšení chybí, ukáže se „– hm"
-  // a profil (barva, pruh) se dál počítá z nejdelší trasy se známým hm.
+  const profil = profilZavodu(zavod);
+  // čísla vždy z nejdelší trasy; hory ukazují všechny
   const nejdelsi = nejdelsiTrasa(zavod);
-  const nejiste = zavod.datum !== null && zavod.overeno === "check" && !probehlo;
+  const kratsi = [...new Set(zavod.trasy.map((tr) => tr.km))]
+    .filter((km): km is number => km !== null && km !== nejdelsi?.km)
+    .sort((a, b) => a - b)
+    .map(cislo);
 
   return (
-    <div
+    <li
       className={
         "radek" +
-        (p ? ` radek--${p.profil.klic}` : "") +
-        (probehlo ? " radek--probehlo" : "")
+        (vybrany ? " radek--vybrany" : "") +
+        (jeBudouci(zavod, dnesniDatum()) ? "" : " radek--probehlo")
       }
       id={`zavod-${zavod.id}`}
     >
       <button
-        className={"radek-tlacitko" + (otevreno ? " otevrene" : "")}
-        onClick={prepni}
-        aria-expanded={otevreno}
+        className="radek-tlacitko"
+        onClick={naKlik}
+        aria-expanded={siroky ? undefined : vybrany}
+        aria-current={siroky && vybrany ? "true" : undefined}
       >
-        <div className={"radek-datum" + (nejiste ? " radek-datum--nejiste" : "")}>
-          {datum ? (
-            <>
-              <div className="radek-den">{datum.getDate()}</div>
-              <div className="radek-den-tydne">{t.dnyZkratky[datum.getDay()]}</div>
-              {nejiste && (
-                <span className="radek-otaznik" title={t.terminKOvereni}>
-                  ?<span className="jen-ctecka"> {t.terminKOvereni}</span>
-                </span>
-              )}
-            </>
-          ) : (
-            <div className="radek-tbc">{t.tbc}</div>
-          )}
-        </div>
-
-        <div className="radek-stred">
-          <div className="radek-titulek">
-            <span className="radek-nazev">{zavod.nazev}</span>
-            {probehlo && <span className="odznak odznak--probehlo">{t.probehlo}</span>}
-            {zavod.format === "time-trial" && (
-              <span className="odznak odznak--casovka">{t.casovka}</span>
-            )}
-            {zavod.uzavirky === "plna" && (
-              <span className="odznak odznak--uzavreno">{t.uzavreno}</span>
-            )}
-          </div>
-          <div className="radek-misto">
+        <RadekDatum zavod={zavod} viditelne={sDatem} />
+        <span className="radek-stred">
+          <span className="radek-nazev">{zavod.nazev}</span>
+          <span className="radek-misto">
             <Vlajka zeme={zavod.zeme} />
-            <span className="zeme-kod">{zavod.zeme}</span>
-            {zavod.misto} · {zavod.region}
-            {zavod.serie && <span className="serie"> · {zavod.serie}</span>}
-          </div>
-          {p && (
-            <div className="radek-profil">
-              <div className="profil-pruh">
-                <div
-                  className={`pruh--${p.profil.klic}`}
-                  style={{ width: `${Math.min(100, (p.pomer / MAX_POMER_PRUHU) * 100)}%` }}
-                />
-              </div>
-              <span className={`profil-popisek profil--${p.profil.klic}`}>
-                {t.profily[p.profil.klic]}
-              </span>
-              <span className="profil-pomer">
-                {cislo(Number(p.pomer.toFixed(1)))} {t.jednotkaHm}/km
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* všechny trasy s km/hm — jen na širších displejích, kde je místo */}
-        {zavod.trasy.length > 1 && (
-          <div className="radek-trasy">
-            {zavod.trasy.map((tr) => {
-              const pt = tr.km !== null && tr.hm !== null ? profilTrasy(tr.km, tr.hm) : null;
-              return (
-                <span
-                  key={tr.nazev}
-                  className={"trasa-cip" + (pt ? ` trasa-cip--${pt.klic}` : "")}
-                  title={tr.nazev}
-                >
-                  <strong>{tr.km !== null ? cislo(tr.km) : "?"} km</strong>
-                  {tr.hm !== null && (
-                    <>
-                      {" "}
-                      · {tr.hm} {t.jednotkaHm}
-                    </>
-                  )}
-                </span>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="radek-cisla">
-          {nejdelsi ? (
-            <>
-              <div className="radek-km">{cislo(nejdelsi.km)} km</div>
-              {nejdelsi.hm !== null ? (
-                <div className="radek-hm">
-                  <span
-                    className={`profil--${profilTrasy(nejdelsi.km, nejdelsi.hm).klic}`}
-                    aria-hidden="true"
-                  >
-                    ▲{" "}
-                  </span>
-                  {nejdelsi.hm} {t.jednotkaHm}
-                </div>
-              ) : (
-                <div className="radek-hm radek-hm--chybi" title={t.nedoplneno}>
-                  – {t.jednotkaHm}
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="radek-nedoplneno">{t.nedoplneno}</div>
-          )}
-          <div className="radek-sipka">{otevreno ? "▲" : "▼"}</div>
-        </div>
+            {zavod.misto}
+            {kratsi.length > 0 && (
+              <>, {t.takeTrasy(new Intl.ListFormat(t.htmlLang).format(kratsi))}</>
+            )}
+          </span>
+        </span>
+        <HoryTras trasy={zavod.trasy} />
+        <span className="radek-cisla">
+          <span className="radek-cislo">
+            {nejdelsi ? (
+              <>
+                {cislo(nejdelsi.km)} <small>km</small>
+              </>
+            ) : (
+              <span className="radek-nezname">{t.kmNezname}</span>
+            )}
+          </span>
+          <span className="radek-cislo">
+            {nejdelsi && nejdelsi.hm !== null ? (
+              <>
+                {nejdelsi.hm} <small>{t.jednotkaHm}</small>
+              </>
+            ) : (
+              <span className="radek-nezname">{t.hmNezname}</span>
+            )}
+          </span>
+        </span>
+        {profil && <span className="jen-ctecka">{t.profily[profil.profil.klic]}</span>}
       </button>
-      {otevreno && <Detail zavod={zavod} />}
-    </div>
+      <Poznamky zavod={zavod} />
+      {children}
+    </li>
+  );
+}
+
+export function RadekDatum({ zavod, viditelne }: { zavod: Zavod; viditelne: boolean }) {
+  const t = useTexty();
+  if (!zavod.datum) {
+    return <span className="radek-datum radek-datum--chybi">{t.bezTerminu}</span>;
+  }
+  const den = Number(zavod.datum.slice(8));
+  const denTydne = t.dnyZkratky[new Date(zavod.datum + "T12:00:00").getDay()];
+  return (
+    <span className="radek-datum">
+      <span className={viditelne ? undefined : "jen-ctecka"}>
+        {den} <small>{denTydne}</small>
+      </span>
+    </span>
   );
 }

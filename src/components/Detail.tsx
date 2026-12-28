@@ -1,9 +1,14 @@
 import type { Zavod } from "../types";
-import { cislo, datumSlovy, profilTrasy } from "../ui";
-import { useTexty } from "../i18n";
+import { datumCele, datumSlovy, dniDo, nezlomit } from "../ui";
+import { useTexty, type Texty } from "../i18n";
 import { PRIHLASKY_ZAPNUTE, dnesniDatum, jeBudouci } from "../prihlasky";
+import { ObrazTras } from "./ObrazTras";
+import { Vlajka } from "./Vlajka";
 
-export function Detail({ zavod }: { zavod: Zavod }) {
+/* Detail závodu. Vedle seznamu (samostatne) má i nadpis s termínem a místem;
+   na užších displejích se otevírá přímo pod řádkem, kde už tohle všechno je. */
+
+export function Detail({ zavod, samostatne }: { zavod: Zavod; samostatne: boolean }) {
   const t = useTexty();
   const dnes = dnesniDatum();
   // uzávěrka se ukazuje, jen dokud ještě neuplynula
@@ -11,93 +16,123 @@ export function Detail({ zavod }: { zavod: Zavod }) {
     zavod.registrationDeadline && zavod.registrationDeadline >= dnes
       ? zavod.registrationDeadline
       : null;
-  return (
-    <div className="detail">
-      {zavod.trasy.length > 0 ? (
-        <table>
-          <thead>
-            <tr>
-              <th>{t.sloupecTrasa}</th>
-              <th>{t.sloupecKm}</th>
-              <th>{t.sloupecHm}</th>
-              <th>{t.sloupecProfil}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {zavod.trasy.map((trasa) => {
-              const profil =
-                trasa.km !== null && trasa.hm !== null
-                  ? profilTrasy(trasa.km, trasa.hm)
-                  : null;
-              return (
-                <tr key={trasa.nazev}>
-                  <td>{trasa.nazev}</td>
-                  <td className={trasa.km === null ? "nedoplneno" : undefined}>
-                    {trasa.km !== null ? cislo(trasa.km) : t.nedoplneno}
-                  </td>
-                  <td className={"hm" + (trasa.hm === null ? " nedoplneno" : "")}>
-                    {trasa.hm ?? t.nedoplneno}
-                  </td>
-                  <td
-                    className={
-                      "profil-bunka " +
-                      (profil ? `profil--${profil.klic}` : "nedoplneno")
-                    }
-                  >
-                    {profil ? t.profily[profil.klic] : "—"}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      ) : (
-        <p className="detail-bez-tras">{t.trasyNedoplneny}</p>
-      )}
 
-      <div className="detail-info">
-        <div className="detail-blok">
-          <div className="detail-popisek">{t.silnice}</div>
-          <div className={`detail-hodnota uzavirky--${zavod.uzavirky}`}>
-            {t.uzavirky[zavod.uzavirky]}
-          </div>
-        </div>
-        <div className="detail-blok roztazny">
-          <div className="detail-popisek">{t.startovne}</div>
-          <div className={"detail-hodnota" + (zavod.startovne ? "" : " nedoplneno")}>
-            {zavod.startovne ?? t.nedoplneno}
-          </div>
+  return (
+    <div className={"detail" + (samostatne ? " detail--sloupec" : "")}>
+      <ObrazTras trasy={zavod.trasy} />
+
+      {samostatne && <DetailNadpis zavod={zavod} />}
+
+      <dl className="udaje">
+        <div>
+          <dt>{t.startovne}</dt>
+          <dd>{zavod.startovne ? <Startovne text={zavod.startovne} t={t} /> : t.nedoplneno}</dd>
         </div>
         {uzaverka && (
-          <div className="detail-blok">
-            <div className="detail-popisek">{t.uzaverkaPrihlasek}</div>
-            <div className="detail-hodnota">{datumSlovy(uzaverka)}</div>
+          <div>
+            <dt>{t.uzaverkaPrihlasek}</dt>
+            <dd>{datumSlovy(uzaverka)}</dd>
           </div>
         )}
-      </div>
+        <div>
+          <dt>{t.silnice}</dt>
+          <dd>
+            {zavod.uzavirky === "plna" && <span className="zakaz" aria-hidden="true" />}
+            {t.uzavirky[zavod.uzavirky]}
+          </dd>
+        </div>
+      </dl>
 
-      <div className="detail-pata">
+      <div className="detail-akce">
         {zavod.web ? (
-          <a
-            className="detail-web"
-            href={zavod.web}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t.oficialniWeb}
+          <a className="tlacitko" href={zavod.web} target="_blank" rel="noopener noreferrer">
+            {t.webZavodu}
           </a>
         ) : (
-          <span className="detail-bez-webu">{t.odkazNedoplnen}</span>
+          <span>{t.odkazNedoplnen}</span>
         )}
         {PRIHLASKY_ZAPNUTE && jeBudouci(zavod, dnes) && (
-          <a className="detail-odkaz" href={`#mitfahren/${zavod.id}`}>
+          <a className="tlacitko tlacitko--obrys" href={`#mitfahren/${zavod.id}`}>
             {t.kdoJede}
           </a>
         )}
-        <span className="detail-zdroj">
-          {t.zdroj} {zavod.zdroj}
-        </span>
       </div>
+
+      <p className="detail-zdroj">
+        {t.zdroj} {nezlomit(zavod.zdroj)}
+      </p>
     </div>
   );
+}
+
+/** Název, termín a místo nad detailem ve sloupci (i na stránce přihlášek). */
+export function DetailNadpis({ zavod }: { zavod: Zavod }) {
+  const t = useTexty();
+  const dnes = dnesniDatum();
+  const mesic = zavod.odhadMesic;
+  return (
+    <div className="detail-nadpis" aria-live="polite">
+      <h2>{zavod.nazev}</h2>
+      <p>
+        {zavod.datum ? (
+          <>
+            <strong>{datumCele(zavod.datum, t.htmlLang)}</strong>
+            {zavod.datum >= dnes && `, ${t.zaDni(dniDo(zavod.datum, dnes))}`}
+          </>
+        ) : (
+          <strong>
+            {mesic && `${t.mesice[Number(mesic.slice(5)) - 1]} ${mesic.slice(0, 4)}`}
+          </strong>
+        )}
+      </p>
+      <p>
+        <Vlajka zeme={zavod.zeme} />
+        {zavod.misto}, {zavod.region}
+      </p>
+      {zavod.serie && <p className="tlumene">{zavod.serie}</p>}
+      <Poznamky zavod={zavod} vDetailu />
+    </div>
+  );
+}
+
+/** Co je na závodě zvláštní, celými slovy: časovka, uzavřené silnice,
+    nepotvrzený termín, už se jelo. V řádku stojí „Termin offen" místo data
+    a v detailu mají silnice vlastní údaj, proto se tam neopakují. */
+export function Poznamky({ zavod, vDetailu = false }: { zavod: Zavod; vDetailu?: boolean }) {
+  const t = useTexty();
+  const probehlo = !jeBudouci(zavod, dnesniDatum());
+  const poznamky = [
+    probehlo && t.probehlo,
+    vDetailu && !probehlo && zavod.datum === null && t.bezTerminu,
+    !probehlo && zavod.datum !== null && zavod.overeno === "check" && t.terminKOvereni,
+    zavod.format === "time-trial" && t.casovka,
+  ].filter((p): p is string => typeof p === "string");
+  const uzavreno = !vDetailu && zavod.uzavirky === "plna";
+  if (poznamky.length === 0 && !uzavreno) return null;
+  return (
+    <p className="poznamky">
+      {poznamky.map((p) => (
+        <span key={p}>{p}</span>
+      ))}
+      {uzavreno && (
+        <span>
+          <span className="zakaz" aria-hidden="true" />
+          {t.uzavreno}
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** Volný text startovného po řádcích: v datech oddělují údaje „ · "
+    a cenové stupně „ → ". */
+function Startovne({ text, t }: { text: string; t: Texty }) {
+  const radky = nezlomit(text)
+    .split(" · ")
+    .flatMap((cast) => cast.split(" → ").map((r, i) => (i === 0 ? r : `${t.potom} ${r}`)));
+  return radky.map((r) => (
+    <span key={r} className="startovne-radek">
+      {r}
+    </span>
+  ));
 }

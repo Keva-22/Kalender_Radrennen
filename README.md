@@ -3,7 +3,9 @@
 Kalendář silničních závodů v Česku a Rakousku, plus příhraniční Německo,
 Slovensko a Itálie a vybrané závody v Chorvatsku. Převážně hromadné starty,
 časovky jsou v seznamu označené. Každý řádek nese kilometry, převýšení
-a profil trati — bez prokliku. Rozhraní je česky a německy.
+a profil trati — bez prokliku. Nad seznamem je celá sezóna jako pohoří:
+každý závod je hora, šířka jsou kilometry a výška převýšení. Rozhraní je
+česky, německy a italsky.
 
 Stack: Vite + React + TypeScript, deploy na GitHub Pages. Žádný backend —
 všechna data o závodech žijí v jednom typovaném souboru `src/data/zavody.ts`.
@@ -153,10 +155,25 @@ Vlastní jména (rakouská místa, názvy závodů, německé názvy tras) se
 nepřekládají. Když píšeš nový závod s českým `zdroj` nebo `startovne`,
 přidej rovnou `de` i `it` — jinak se v jejich verzi objeví česky.
 
-**Logo** (silniční kolo) je v `public/favicon.svg`, k němu
-`favicon-32.png` a `apple-touch-icon.png` pro prohlížeče a telefony, které
-SVG ikonu neumí. V hlavičce stránky je stejná kresba jako komponenta
-`src/components/Logo.tsx`.
+## Vzhled
+
+Barvy, písma a rozměry jsou v `src/styles/tokens.css`, zbytek stylů
+v `src/styles/app.css`.
+
+- **Barvy hor** jsou stupně obtížnosti jako na sjezdovkách: zelená rovina,
+  modrá zvlněná, červená kopcovitá, černá horská. **Žlutá** patří jen
+  vybranému závodu a měsíci, ve kterém člověk na stránce právě je.
+- **Pohoří** počítá `src/pohori.ts` a kreslí `src/components/Pohori.tsx`.
+  Měřítko mají všechny závody stejné a nic se nenastavuje ručně, nový závod
+  dostane svou horu sám.
+- **Písma** Sofia Sans a Sofia Sans Extra Condensed (licence SIL OFL, viz
+  `src/fonts/OFL.txt`) jsou přímo na webu, nic se nestahuje od Googlu.
+- **Šířky:** od 1200 px stojí vedle seznamu sloupec s vybraným závodem, na
+  užších displejích se detail otevírá pod řádkem.
+- **Logo** (silniční kolo) je v `public/favicon.svg`, k němu
+  `favicon-32.png` a `apple-touch-icon.png` pro prohlížeče a telefony, které
+  SVG ikonu neumí. Na stránce je stejná kresba jako komponenta
+  `src/components/Logo.tsx`; v pohoří kolo ukazuje dnešní den.
 
 ## Přihlášky („Wer fährt mit?")
 
@@ -164,6 +181,10 @@ Vedlejší stránka `#mitfahren` (jen německy): návštěvník se u závodu
 přihlásí formulářem přímo na webu — **jede / možná (vielleicht)**, trasa,
 tempo, jestli má nebo hledá odvoz, komentář. Svou přihlášku může kdykoli
 **změnit nebo zrušit**.
+
+Vypadá jako kalendář, jen barvu tu mají hory, na které už někdo jede. Klik
+na horu nebo na řádek (i odkaz `#mitfahren/<id závodu>`) ukáže, kdo jede;
+formulář otevře tlačítko „Ich fahre mit".
 
 **Schvaluje se osoba, ne každá přihláška.** Kdo se přihlásí poprvé, tomu
 nic nezobrazí hned — tobě přijde e-mail s tlačítky **Schválit /
@@ -278,19 +299,24 @@ Kontrola dat: 25 z 25 závodů nemá doplněná všechna rozšířená pole
 
 - Závod se řadí do sezóny a měsíce podle `datum`, u závodů bez termínu
   podle `odhadMesic`. Závody bez termínu jdou na konec svého měsíce
-  a místo dne mají značku TBC.
+  a místo dne mají „Bez termínu". U `overeno: "check"` stojí pod názvem
+  „Termín zatím nepotvrzený".
+- Linky v seznamu oddělují víkendy: co je mezi dvěma linkami, se jede
+  zároveň.
 - Zobrazovaný profil (rovina / zvlněná / kopcovitá / horská) se počítá
   automaticky z nejdelší trasy, u které jsou vyplněné `km` i `hm`:
   převýšení na kilometr < 8 rovina, 8–15 zvlněná, 15–22 kopcovitá, > 22 horská.
-  Barva profilu se promítá i do levého pruhu řádku.
+  Podle něj má hora svou barvu.
 - Volitelné pole `profile` má **jinou, hrubší škálu** (`flat` / `hilly` /
   `mountain`) a na zobrazení nemá vliv.
-- Chybějící `km`, `hm` a `startovne` se zobrazují jako „nedoplněno".
+- Chybějící `km` a `hm` se zobrazují jako „Délku neznáme" a „Převýšení
+  neznáme", chybějící `startovne` jako „nedoplněno". Závod bez převýšení
+  nemá horu, jen kroužek na silnici a v řádku přerušovanou čáru.
 - Sezóny v přepínači se berou z dat. Po otevření se ukáže sezóna nejbližšího
   závodu, který se teprve pojede.
-- Vpravo v řádku je vždy nejdelší trasa; když u ní chybí převýšení, je
-  tam „– hm". Čísla se zobrazují s desetinnou čárkou (`197.4` → „197,4").
+- Čísla v řádku patří vždy nejdelší trase, hory vedle nich ukazují všechny.
+  Čísla se zobrazují s desetinnou čárkou (`197.4` → „197,4").
 - `registrationDeadline` se v detailu ukáže jako „Uzávěrka přihlášek",
   dokud datum neuplynulo.
-- Kalendářový pohled: na širších displejích jsou názvy závodů v buňkách,
-  na telefonu jen barevné značky profilu a pod mřížkou seznam závodů měsíce.
+- Kalendářový pohled: sobota a neděle jsou široké, všední dny úzké. Kdyby
+  se někde jelo ve všední den, dostane jeho sloupec v tom měsíci plnou šířku.

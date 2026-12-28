@@ -1,20 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Zavod, Zeme } from "./types";
 import { ZAVODY } from "./data/zavody";
+import { dniDo, klicMesice, kratkyNazev, poMesicich, porovnejZavody, poVikendech } from "./ui";
+import { mesiceOsy } from "./pohori";
+import { posunNa, skocNa, useSiroky } from "./rozmery";
+import { dnesniDatum, jeBudouci } from "./prihlasky";
 import {
-  PROFILY,
-  cislo,
-  dniDo,
-  klicMesice,
-  nejdelsiTrasa,
-  porovnejZavody,
-  profilTrasy,
-  profilZavodu,
-  type KlicProfilu,
-} from "./ui";
-import { PRIHLASKY_ZAPNUTE, dnesniDatum, jeBudouci } from "./prihlasky";
-import {
-  NAZVY_JAZYKU,
   TEXTY,
   TextyContext,
   lokalizujZavod,
@@ -22,11 +13,16 @@ import {
   vychoziJazyk,
   type Jazyk,
 } from "./i18n";
-import { Radek } from "./components/Radek";
+import { Detail } from "./components/Detail";
+import { Hlavicka } from "./components/Hlavicka";
 import { Mrizka } from "./components/Mrizka";
+import { Pohori } from "./components/Pohori";
 import { Prihlasky } from "./components/Prihlasky";
+import { Radek } from "./components/Radek";
+import { Silnice } from "./components/Silnice";
+import { Sloupec, doSloupce } from "./components/Sloupec";
+import { Stupne } from "./components/Stupne";
 import { Vlajka } from "./components/Vlajka";
-import { Logo } from "./components/Logo";
 
 /* Sezóny se berou z dat; nová přibude sama s prvním závodem dalšího roku. */
 const SEZONY = [...new Set(ZAVODY.map((z) => klicMesice(z).slice(0, 4)))].sort();
@@ -38,17 +34,11 @@ function vychoziSezona(): string {
   const dalsi = ZAVODY.filter((z) => jeBudouci(z, dnes)).sort(porovnejZavody)[0];
   return dalsi ? klicMesice(dalsi).slice(0, 4) : SEZONY[SEZONY.length - 1];
 }
-const JAZYKY: Jazyk[] = ["cs", "de", "it"];
-const POCET_ZEMI = new Set(ZAVODY.map((z) => z.zeme)).size;
 
-/* Nejbližší závod s pevným termínem od dneška a počet dní do něj. */
-function nejblizsiZavod(): { zavod: Zavod; dni: number } | null {
+/* Nejbližší závod s pevným termínem od dneška. */
+function nejblizsiZavod(zavody: Zavod[]): Zavod | undefined {
   const dnes = dnesniDatum();
-  const dalsi = ZAVODY.filter((z) => z.datum !== null && z.datum >= dnes).sort(
-    porovnejZavody,
-  )[0];
-  if (!dalsi?.datum) return null;
-  return { zavod: dalsi, dni: dniDo(dalsi.datum, dnes) };
+  return zavody.filter((z) => z.datum !== null && z.datum >= dnes).sort(porovnejZavody)[0];
 }
 
 /* Sdílení závodu přes hash: #zavod/<id>. Bez routovací knihovny. */
@@ -84,14 +74,13 @@ export default function App() {
   const [zeme, setZeme] = useState<Zeme | "vse">("vse");
   const [pohled, setPohled] = useState<"seznam" | "kalendar">("seznam");
   const [otevreny, setOtevreny] = useState<string | null>(ZAVOD_Z_URL?.id ?? null);
+  const siroky = useSiroky();
 
   const t = TEXTY[jazyk];
-  const nejblizsi = useMemo(nejblizsiZavod, []);
+  const dnes = dnesniDatum();
 
   useEffect(() => {
-    if (ZAVOD_Z_URL) {
-      document.getElementById(`zavod-${ZAVOD_Z_URL.id}`)?.scrollIntoView();
-    }
+    if (ZAVOD_Z_URL) skocNa(`zavod-${ZAVOD_Z_URL.id}`);
   }, []);
 
   /* Změna hashe (odkaz, tlačítko Zpět, ručně vložená adresa) přepne stránku,
@@ -106,348 +95,212 @@ export default function App() {
         setZeme("vse");
         setPohled("seznam");
         setOtevreny(zavod.id);
-        requestAnimationFrame(() =>
-          document.getElementById(`zavod-${zavod.id}`)?.scrollIntoView(),
-        );
+        requestAnimationFrame(() => posunNa(`zavod-${zavod.id}`));
       } else if (nova.typ === "kalendar" || !nova.zavod) {
         window.scrollTo(0, 0);
       }
     }
+    // odkaz na závod, který už v adrese je, změnu nevyvolá, ale posunout se má
+    function priKliknuti(e: MouseEvent) {
+      const odkaz = e.target instanceof Element ? e.target.closest("a") : null;
+      if (odkaz?.getAttribute("href") === window.location.hash) priZmeneHashe();
+    }
     window.addEventListener("hashchange", priZmeneHashe);
-    return () => window.removeEventListener("hashchange", priZmeneHashe);
+    document.addEventListener("click", priKliknuti);
+    return () => {
+      window.removeEventListener("hashchange", priZmeneHashe);
+      document.removeEventListener("click", priKliknuti);
+    };
   }, []);
 
   useEffect(() => {
     // stránka s přihláškami je jen německy
     const naPrihlaskach = stranka.typ === "prihlasky";
     document.documentElement.lang = naPrihlaskach ? "de" : t.htmlLang;
-    document.title = naPrihlaskach ? "Wer fährt mit? — Roadbook" : t.titulekStranky;
+    document.title = naPrihlaskach ? "Roadbook: Wer fährt mit?" : t.titulekStranky;
   }, [t, stranka]);
+
+  const vSezone = useMemo(
+    () =>
+      ZAVODY.filter((z) => klicMesice(z).startsWith(sezona))
+        .map((z) => lokalizujZavod(z, jazyk))
+        .sort(porovnejZavody),
+    [sezona, jazyk],
+  );
+  const vybrane = useMemo(
+    () => vSezone.filter((z) => zeme === "vse" || z.zeme === zeme),
+    [vSezone, zeme],
+  );
+  const mesice = useMemo(() => poMesicich(vybrane), [vybrane]);
+  const osa = useMemo(() => mesiceOsy(vSezone), [vSezone]);
+  const dostupneZeme = [...new Set(vSezone.map((z) => z.zeme))];
+
+  /* Vedle seznamu je vždycky otevřený nějaký závod: vybraný, jinak nejbližší.
+     Na užším displeji jen ten, na který člověk ťukl. */
+  const vychozi = siroky ? (nejblizsiZavod(vybrane) ?? vybrane[0]) : undefined;
+  const vybrany = vybrane.find((z) => z.id === otevreny) ?? vychozi;
+
+  const vzhled = useCallback(
+    (z: Zavod) => {
+      if (zeme !== "vse" && z.zeme !== zeme) return "prazdna";
+      return jeBudouci(z, dnes) ? "plna" : "opar";
+    },
+    [zeme, dnes],
+  );
+  const popisek = useCallback(
+    (z: Zavod) => (zeme === "vse" || z.zeme === zeme ? [kratkyNazev(z)] : null),
+    [zeme],
+  );
 
   function zmenJazyk(novy: Jazyk) {
     setJazyk(novy);
     ulozJazyk(novy);
   }
 
-  function prepniZavod(id: string | null) {
+  function otevri(id: string | null) {
     setOtevreny(id);
     const zaklad = window.location.pathname + window.location.search;
     window.history.replaceState(null, "", id ? `${zaklad}#zavod/${id}` : zaklad);
   }
 
-  const zavody = useMemo(() => ZAVODY.map((z) => lokalizujZavod(z, jazyk)), [jazyk]);
-
-  const filtrovane = useMemo(() => {
-    return zavody
-      .filter((z) => klicMesice(z).startsWith(sezona))
-      .filter((z) => zeme === "vse" || z.zeme === zeme)
-      .sort(porovnejZavody);
-  }, [zavody, sezona, zeme]);
-
-  const mesice = useMemo(() => {
-    const skupiny = new Map<string, Zavod[]>();
-    for (const z of filtrovane) {
-      const klic = klicMesice(z);
-      const skupina = skupiny.get(klic);
-      if (skupina) skupina.push(z);
-      else skupiny.set(klic, [z]);
-    }
-    return [...skupiny.entries()];
-  }, [filtrovane]);
-
-  const dostupneZeme = useMemo(
-    () => [
-      ...new Set(
-        ZAVODY.filter((z) => klicMesice(z).startsWith(sezona)).map((z) => z.zeme),
-      ),
-    ],
-    [sezona],
-  );
-  const volbyZeme: (Zeme | "vse")[] = ["vse", ...dostupneZeme];
-
-  /* Počty pro boční panel: závody sezóny podle země a vybrané závody
-     podle profilu (bez km/hm se do profilů nepočítají). */
-  const vSezone = useMemo(
-    () => zavody.filter((z) => klicMesice(z).startsWith(sezona)),
-    [zavody, sezona],
-  );
-  const pocetZeme = (volba: Zeme | "vse") =>
-    volba === "vse" ? vSezone.length : vSezone.filter((z) => z.zeme === volba).length;
-  const pocetProfilu = useMemo(() => {
-    const pocty: Record<KlicProfilu, number> = { rovina: 0, zvlnena: 0, kopcovita: 0, horska: 0 };
-    for (const z of filtrovane) {
-      const p = profilZavodu(z);
-      if (p) pocty[p.profil.klic]++;
-    }
-    return pocty;
-  }, [filtrovane]);
-
-  function skocNaMesic(klic: string) {
-    const klidne = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document
-      .getElementById(`mesic-${klic}`)
-      ?.scrollIntoView({ behavior: klidne ? "auto" : "smooth", block: "start" });
+  function zmenSezonu(nova: string) {
+    if (nova === sezona) return;
+    setSezona(nova);
+    otevri(null);
+    const maZemi = ZAVODY.some((z) => klicMesice(z).startsWith(nova) && z.zeme === zeme);
+    if (!maZemi) setZeme("vse");
   }
-
-  const dalsi = nejblizsi ? lokalizujZavod(nejblizsi.zavod, jazyk) : null;
-  // na kartě stejně jako v řádku: nejdelší trasa, převýšení jen když je známé
-  const dalsiTrasa = dalsi ? nejdelsiTrasa(dalsi) : null;
-  const dalsiDatum = dalsi?.datum ? new Date(dalsi.datum + "T12:00:00") : null;
 
   if (stranka.typ === "prihlasky") {
-    return <Prihlasky cilovyZavod={stranka.zavod} klicZOdkazu={stranka.klic} />;
+    return <Prihlasky cil={stranka} />;
   }
+
+  const dalsi = nejblizsiZavod(ZAVODY);
 
   return (
     <TextyContext.Provider value={t}>
-      <div className="obal">
-        <header className="hlavicka">
-          <div className="hlavicka-horni">
-            <div className="hlavicka-znacka">
-              <Logo />
-              {t.znacka}
-            </div>
-            <div className="jazyky" role="group" aria-label={t.vyberJazyka}>
-              {JAZYKY.map((j) => (
-                <button
-                  key={j}
-                  lang={j}
-                  className={"prepinac" + (jazyk === j ? " aktivni" : "")}
-                  aria-pressed={jazyk === j}
-                  onClick={() => zmenJazyk(j)}
-                >
-                  {NAZVY_JAZYKU[j]}
-                </button>
-              ))}
-            </div>
+      <Pohori
+        key={sezona}
+        zavody={vSezone}
+        mesice={osa}
+        dnes={dnes}
+        vybrany={vybrany?.id ?? null}
+        vzhled={vzhled}
+        popisek={popisek}
+        odkaz={(z) => `#zavod/${z.id}`}
+      >
+        <Hlavicka stranka="kalendar" jazyk={{ zvoleny: jazyk, zmen: zmenJazyk }} />
+        <div className="titul">
+          <h1 data-prekazka>{t.nadpis}</h1>
+          <div className="sezony" role="group" aria-label={t.vyberSezony} data-prekazka>
+            {SEZONY.map((s) => (
+              <button key={s} aria-pressed={sezona === s} onClick={() => zmenSezonu(s)}>
+                {s}
+              </button>
+            ))}
           </div>
-          <h1>
-            {t.nadpis1}
-            <br />
-            <span className="tlumene">{t.nadpis2}</span>
-          </h1>
-          <p>{t.popis}</p>
-          <div className="hlavicka-pata">
-            <span className="cip">
-              <strong>{t.pocetZavodu(ZAVODY.length)}</strong> · {t.pocetZemi(POCET_ZEMI)}
-            </span>
-            {nejblizsi && (
-              <a className="cip cip--odkaz" href={`#zavod/${nejblizsi.zavod.id}`}>
-                {/* jeden blok textu, ať se dlouhý název zalomí jako věta */}
-                <span>
-                  {t.nejblizsi}:{" "}
-                  <strong>{lokalizujZavod(nejblizsi.zavod, jazyk).nazev}</strong> ·{" "}
-                  {t.zaDni(nejblizsi.dni)}
+        </div>
+        <div className="uvod">
+          <p data-prekazka>{t.navod}</p>
+          <Stupne />
+          {dalsi?.datum && (
+            <p data-prekazka>
+              {t.nejblizsi}{" "}
+              <a href={`#zavod/${dalsi.id}`}>{lokalizujZavod(dalsi, jazyk).nazev}</a>,{" "}
+              {t.zaDni(dniDo(dalsi.datum, dnes))}
+            </p>
+          )}
+        </div>
+      </Pohori>
+      <Silnice mesice={osa} dnes={dnes} sObsahem={mesice.map(([klic]) => klic)} />
+
+      <div className="sirka stranka">
+        <search className="filtr">
+          <div className="volby" role="group" aria-label={t.vyberZeme}>
+            <button aria-pressed={zeme === "vse"} onClick={() => setZeme("vse")}>
+              {t.vseZeme} <small>{vSezone.length}</small>
+            </button>
+            {dostupneZeme.map((z) => (
+              <button key={z} aria-pressed={zeme === z} onClick={() => setZeme(z)}>
+                <Vlajka zeme={z} />
+                <span className="zeme-dlouze" aria-hidden="true">
+                  {t.nazvyZemi[z]}
                 </span>
-              </a>
-            )}
+                <span className="zeme-kratce" aria-hidden="true">
+                  {z}
+                </span>{" "}
+                <small>{vSezone.filter((x) => x.zeme === z).length}</small>
+              </button>
+            ))}
           </div>
-          {PRIHLASKY_ZAPNUTE && (
-            <a className="odkaz-prihlasky" href="#mitfahren">
-              {t.odkazPrihlasky}
-            </a>
-          )}
-          {/* na širších displejích karta nejbližšího závodu vpravo */}
-          {nejblizsi && dalsi && dalsiDatum && (
-            <a className="hero-karta" href={`#zavod/${dalsi.id}`}>
-              <span className="hero-karta-popisek">{t.nejblizsiZavod}</span>
-              <span className="hero-karta-odpocet">{t.zaDni(nejblizsi.dni)}</span>
-              <span className="hero-karta-nazev">{dalsi.nazev}</span>
-              <span className="hero-karta-info">
-                <Vlajka zeme={dalsi.zeme} />
-                {t.dnyZkratky[dalsiDatum.getDay()]} {dalsiDatum.getDate()}.{" "}
-                {dalsiDatum.getMonth() + 1}. {dalsiDatum.getFullYear()} · {dalsi.misto}
-              </span>
-              {dalsiTrasa && (
-                <span className="hero-karta-cisla">
-                  <strong>{cislo(dalsiTrasa.km)} km</strong>
-                  {dalsiTrasa.hm !== null && (
-                    <>
-                      <span>
-                        ▲ {dalsiTrasa.hm} {t.jednotkaHm}
-                      </span>
-                      <span
-                        className={`profil-popisek profil--${profilTrasy(dalsiTrasa.km, dalsiTrasa.hm).klic}`}
-                      >
-                        {t.profily[profilTrasy(dalsiTrasa.km, dalsiTrasa.hm).klic]}
-                      </span>
-                    </>
-                  )}
-                </span>
-              )}
-            </a>
-          )}
-        </header>
+          <div className="volby" role="group" aria-label={t.vyberPohledu}>
+            <button aria-pressed={pohled === "seznam"} onClick={() => setPohled("seznam")}>
+              {t.seznam}
+            </button>
+            <button aria-pressed={pohled === "kalendar"} onClick={() => setPohled("kalendar")}>
+              {t.kalendar}
+            </button>
+          </div>
+        </search>
 
         <div className="rozlozeni">
-          <aside className="bocni">
-            <div className="ovladani">
-              <div className="panel-titulek">{t.sezonaNadpis}</div>
-              <div className="segment segment--sezona">
-                {SEZONY.map((s) => (
-                  <button
-                    key={s}
-                    className={"prepinac prepinac-sezona" + (sezona === s ? " aktivni" : "")}
-                    aria-pressed={sezona === s}
-                    onClick={() => {
-                      setSezona(s);
-                      prepniZavod(null);
+          <main>
+            {mesice.length === 0 && <p className="prazdno">{t.prazdno}</p>}
+            {mesice.map(([klic, zavody]) => (
+              <section key={klic} id={`mesic-${klic}`} className="mesic">
+                <h2>
+                  {t.mesice[Number(klic.slice(5)) - 1]} <small>{t.pocetZavodu(zavody.length)}</small>
+                </h2>
+                {pohled === "seznam" ? (
+                  poVikendech(zavody).map((vikend) => (
+                    <ul key={vikend[0].id} className="vikend">
+                      {vikend.map((z, i) => (
+                        <Radek
+                          key={z.id}
+                          zavod={z}
+                          sDatem={i === 0 || vikend[i - 1].datum !== z.datum}
+                          vybrany={vybrany?.id === z.id}
+                          siroky={siroky}
+                          naKlik={(klik) => {
+                            otevri(!siroky && otevreny === z.id ? null : z.id);
+                            if (siroky) doSloupce(klik);
+                          }}
+                        >
+                          {!siroky && vybrany?.id === z.id && (
+                            <Detail zavod={z} samostatne={false} />
+                          )}
+                        </Radek>
+                      ))}
+                    </ul>
+                  ))
+                ) : (
+                  <Mrizka
+                    zavody={zavody}
+                    mesic={klic}
+                    vybrany={vybrany?.id ?? null}
+                    naKlik={(id, klik) => {
+                      otevri(id);
+                      if (siroky) return doSloupce(klik);
+                      setPohled("seznam");
+                      requestAnimationFrame(() => posunNa(`zavod-${id}`));
                     }}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-
-              <div className="panel-titulek">{t.zemeNadpis}</div>
-              <div className="zeme-volby">
-                {volbyZeme.map((volba) => (
-                  <button
-                    key={volba}
-                    className={"prepinac prepinac-zeme" + (zeme === volba ? " aktivni" : "")}
-                    aria-pressed={zeme === volba}
-                    onClick={() => setZeme(volba)}
-                  >
-                    {volba === "vse" ? (
-                      <span>{t.vse}</span>
-                    ) : (
-                      <>
-                        <Vlajka zeme={volba} />
-                        <span>{volba}</span>
-                        <span className="zeme-nazev">{t.nazvyZemi[volba]}</span>
-                      </>
-                    )}
-                    <span className="zeme-pocet">{pocetZeme(volba)}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="ovladani-mezera" />
-
-              <div className="panel-titulek">{t.zobrazeniNadpis}</div>
-              <div className="segment segment--pohled">
-                {(
-                  [
-                    ["seznam", t.seznam],
-                    ["kalendar", t.kalendar],
-                  ] as const
-                ).map(([klic, popisek]) => (
-                  <button
-                    key={klic}
-                    className={"prepinac" + (pohled === klic ? " aktivni" : "")}
-                    aria-pressed={pohled === klic}
-                    onClick={() => setPohled(klic)}
-                  >
-                    {popisek}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="legenda">
-              <span className="legenda-titulek">{t.legenda}</span>
-              {/* poměr profilů ve výběru — jen na širších displejích */}
-              <div className="legenda-graf" aria-hidden="true">
-                {PROFILY.map((p) =>
-                  pocetProfilu[p.klic] > 0 ? (
-                    <span
-                      key={p.klic}
-                      className={`pruh--${p.klic}`}
-                      style={{ flexGrow: pocetProfilu[p.klic] }}
-                    />
-                  ) : null,
+                  />
                 )}
-              </div>
-              {PROFILY.map((p, i) => (
-                <span key={p.klic} className="legenda-polozka">
-                  <span className={`legenda-vzorek pruh--${p.klic}`} />
-                  <span className={`profil--${p.klic}`}>{t.profily[p.klic]}</span>
-                  <span className="legenda-rozsah">
-                    {i === 0
-                      ? "<8"
-                      : p.max === Infinity
-                        ? ">22"
-                        : `${PROFILY[i - 1].max}–${p.max}`}
-                  </span>
-                  <span className="legenda-pocet">{pocetProfilu[p.klic]}</span>
-                </span>
-              ))}
-              <span className="legenda-polozka">
-                <span className="radek-otaznik radek-otaznik--legenda" aria-hidden="true">
-                  ?
-                </span>
-                {t.terminKOvereni}
-              </span>
-            </div>
-
-            {mesice.length > 0 && (
-              <nav className="mesice-nav" aria-label={t.mesiceNadpis}>
-                <span className="panel-titulek">{t.mesiceNadpis}</span>
-                {mesice.map(([klic, zavodyMesice]) => (
-                  <button key={klic} className="mesice-nav-polozka" onClick={() => skocNaMesic(klic)}>
-                    <span className="mesice-nav-nazev">{t.mesice[Number(klic.slice(5)) - 1]}</span>
-                    <span className="mesice-nav-tecky" aria-hidden="true">
-                      {zavodyMesice.map((z) => {
-                        const p = profilZavodu(z);
-                        return (
-                          <span
-                            key={z.id}
-                            className={p ? `pruh--${p.profil.klic}` : "mesice-nav-tecka--tbc"}
-                          />
-                        );
-                      })}
-                    </span>
-                    <span className="mesice-nav-pocet">{zavodyMesice.length}</span>
-                  </button>
-                ))}
-              </nav>
-            )}
-          </aside>
-
-          <main className="hlavni">
-            {mesice.length === 0 ? (
-              <div className="prazdno">
-                <p>{t.prazdno}</p>
-              </div>
-            ) : (
-              mesice.map(([klic, zavodyMesice]) => {
-                const cisloMesice = Number(klic.slice(5));
-                return (
-                  <section key={klic} id={`mesic-${klic}`}>
-                    <div className="mesic-hlava">
-                      <h2>{t.mesice[cisloMesice - 1]}</h2>
-                      <div className="cara" />
-                      <span className="pocet">{t.pocetZavodu(zavodyMesice.length)}</span>
-                    </div>
-
-                    {pohled === "seznam" ? (
-                      <div className="seznam">
-                        {zavodyMesice.map((z) => (
-                          <Radek
-                            key={z.id}
-                            zavod={z}
-                            otevreno={otevreny === z.id}
-                            prepni={() => prepniZavod(otevreny === z.id ? null : z.id)}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <Mrizka
-                        zavody={zavodyMesice}
-                        mesic={klic}
-                        naKlik={(id) => {
-                          setPohled("seznam");
-                          prepniZavod(id);
-                        }}
-                      />
-                    )}
-                  </section>
-                );
-              })
-            )}
-
-            <p className="poznamka">{t.poznamka}</p>
+              </section>
+            ))}
           </main>
+
+          {siroky && vybrany && (
+            <Sloupec obsah={vybrany.id}>
+              <Detail zavod={vybrany} samostatne />
+            </Sloupec>
+          )}
+
+          <footer className="paticka">
+            <p>{t.rozsah}</p>
+            <p>{t.stupne}</p>
+            <p>{t.poznamka}</p>
+          </footer>
         </div>
       </div>
     </TextyContext.Provider>

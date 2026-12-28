@@ -49,7 +49,7 @@ export function profilZavodu(zavod: Zavod): ProfilZavodu | null {
 }
 
 /** Nejdelší trasa závodu; při shodě délky ta se známým převýšením.
-    null, když žádná trasa nemá délku. Tu ukazuje řádek i karta v hlavičce. */
+    null, když žádná trasa nemá délku. Její čísla ukazuje řádek seznamu. */
 export function nejdelsiTrasa(zavod: Zavod): { km: number; hm: number | null } | null {
   let nej: { km: number; hm: number | null } | null = null;
   for (const t of zavod.trasy) {
@@ -66,10 +66,64 @@ export function cislo(n: number): string {
   return String(n).replace(".", ",");
 }
 
+/** Pevné mezery v datech, cenách a délkách, ať se „28. 9. 2026" ani „140 km"
+    nerozdělí na konci řádku. */
+export function nezlomit(text: string): string {
+  return text.replace(/(\d\.?) (?=\d|km\b|€|Kč)/g, "$1\u00a0");
+}
+
 /** 'YYYY-MM-DD' → '9. 6. 2027'. */
 export function datumSlovy(datum: string): string {
   const [rok, mesic, den] = datum.split("-").map(Number);
   return `${den}. ${mesic}. ${rok}`;
+}
+
+/** 'YYYY-MM-DD' → „Sonntag, 4. Juli 2027" / „neděle 4. července 2027". */
+export function datumCele(datum: string, jazyk: string): string {
+  return new Intl.DateTimeFormat(jazyk, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(datum + "T12:00:00"));
+}
+
+/** Pondělí týdne, do kterého datum patří ('YYYY-MM-DD'). Závody jednoho
+    víkendu tak dostanou stejný klíč. */
+function klicTydne(datum: string): string {
+  const d = new Date(datum + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+/** Název bez dovětku za pomlčkou („L'Etape Czech Republic — Flache Etappe"
+    → „L'Etape Czech Republic"), pro místa, kam se celý nevejde. */
+export function kratkyNazev(zavod: Zavod): string {
+  return zavod.nazev.split(" — ")[0];
+}
+
+/** Závody po měsících ve stejném pořadí, v jakém přišly. */
+export function poMesicich(zavody: Zavod[]): [string, Zavod[]][] {
+  const skupiny = new Map<string, Zavod[]>();
+  for (const z of zavody) {
+    const klic = klicMesice(z);
+    const skupina = skupiny.get(klic);
+    if (skupina) skupina.push(z);
+    else skupiny.set(klic, [z]);
+  }
+  return [...skupiny.entries()];
+}
+
+/** Závody jednoho měsíce po víkendech; ty bez termínu tvoří poslední skupinu. */
+export function poVikendech(zavody: Zavod[]): Zavod[][] {
+  const skupiny = new Map<string, Zavod[]>();
+  for (const z of zavody) {
+    const klic = z.datum ? klicTydne(z.datum) : "bez terminu";
+    const skupina = skupiny.get(klic);
+    if (skupina) skupina.push(z);
+    else skupiny.set(klic, [z]);
+  }
+  return [...skupiny.values()];
 }
 
 /** Počet dní z data `dnes` do data `datum` (obě 'YYYY-MM-DD'). */

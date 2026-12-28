@@ -1,9 +1,12 @@
 /* Logo Roadbooku: silniční kolo jednou čarou v barvě textu. Stejná kresba
-   je ve faviconu (public/favicon.svg), tam žlutě na tmavomodrém čtverci. */
-export function Logo() {
+   je ve faviconu (public/favicon.svg) a v obrázku sezóny jako značka
+   dnešního dne. */
+export function Logo({ sirka = 30 }: { sirka?: number }) {
   return (
     <svg
       className="logo"
+      width={sirka}
+      height={(sirka * 21) / 26}
       viewBox="3 6 26 21"
       fill="none"
       stroke="currentColor"
