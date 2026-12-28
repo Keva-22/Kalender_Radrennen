@@ -1051,6 +1051,11 @@ small {
   color: var(--text-tlum);
 }
 
+.mrizka-den,
+.mrizka-bez-terminu {
+  container-type: inline-size;
+}
+
 .mrizka-den {
   min-height: 46px;
   padding: 5px 7px 8px;
@@ -1072,10 +1077,10 @@ small {
   color: var(--asfalt);
 }
 
+/* V úzkém sloupci stojí hora nad názvem a vysoké vrcholky sahají až vedle
+   čísla dne; kde je dost místa, stojí vedle názvu. */
 .mrizka-zavod {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 104px;
-  column-gap: 10px;
+  display: block;
   width: calc(100% + 10px);
   margin: 2px -5px 4px;
   padding: 5px;
@@ -1091,8 +1096,23 @@ small {
 }
 
 .mrizka-zavod .hory-tras {
-  grid-area: 1 / 2 / 3 / 3;
-  align-self: end;
+  height: 34px;
+  margin-bottom: 4px;
+}
+
+@container (min-width: 221px) {
+  .mrizka-zavod {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 104px;
+    column-gap: 10px;
+  }
+
+  .mrizka-zavod .hory-tras {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: end;
+    height: 52px;
+    margin-bottom: 0;
+  }
 }
 
 .mrizka-zavod--vybrany .hory-tras path:not(.zem, .usek) {
@@ -1104,10 +1124,12 @@ small {
 }
 
 .mrizka-nazev {
+  display: block;
   font: 700 23px/1.05 var(--titulni);
 }
 
 .mrizka-cisla {
+  display: block;
   font-size: 15px;
   line-height: 1.3;
   color: var(--text-tlum);
@@ -1240,11 +1262,17 @@ small {
   .udaje > div { grid-template-columns: 118px minmax(0, 1fr); gap: 10px; }
 
   .mrizka { --vsedni-den: 20px; }
-  .mrizka-hlava { padding-left: 2px; font-size: 14px; }
+  .mrizka-hlava { padding-left: 2px; font-size: 13px; }
   .mrizka-den { padding-inline: 2px; }
   .mrizka-cislo { font-size: 18px; }
-  .mrizka-zavod { display: block; margin-inline: -2px; width: calc(100% + 4px); padding: 3px; }
-  .mrizka-zavod .hory-tras { height: 30px; }
-  .mrizka-nazev { display: block; margin-top: 4px; font-size: 17.5px; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 16; }
-  .mrizka-cisla { display: block; font-size: 14px; }
+  .mrizka-zavod { margin-inline: -2px; width: calc(100% + 4px); padding: 3px; }
+  /* tři široké dny vedle sebe se musí vejít i na nejužší mobil; stejná šířka
+     ve všech měsících drží společné měřítko hor */
+  .mrizka-zavod .hory-tras {
+    width: min(92px, (100vw - 2 * var(--okraj) - 4 * var(--vsedni-den)) / 3 - 6px);
+    height: 30px;
+  }
+  .mrizka-nazev { font-size: min(17.5px, 4.85vw); overflow-wrap: anywhere; }
+  .mrizka-cisla { font-size: 14px; }
+  .mrizka-nejiste { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 10; }
 }

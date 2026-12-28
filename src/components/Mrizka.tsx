@@ -10,6 +10,9 @@ import { HoryTras } from "./HoryTras";
 
 const VIKEND = [5, 6]; // pondělí = 0
 
+/** Dlouhá složenina se smí v úzkém sloupci zalomit („Dolomitenrad-rundfahrt"). */
+const zalomitelny = (nazev: string) => nazev.replace(/(\p{L}{8,})(rundfahrt)/u, "$1\u00ad$2");
+
 interface Props {
   zavody: Zavod[];
   mesic: string; // 'YYYY-MM'
@@ -39,7 +42,9 @@ export function Mrizka({ zavody, mesic, vybrany, naKlik }: Props) {
       >
         {[1, 2, 3, 4, 5, 6, 0].map((den, i) => (
           <span key={den} className="mrizka-hlava" style={{ gridColumn: i + 1 }}>
-            {t.dnyZkratky[den]}
+            {/* úzké sloupce na mobilu unesou dvě písmena („lun" → „lu") */}
+            {t.dnyZkratky[den].slice(0, 2)}
+            <span className="dlouze">{t.dnyZkratky[den].slice(2)}</span>
           </span>
         ))}
         {dny.map((den) => {
@@ -104,7 +109,7 @@ function ZavodVMrizce({
       onClick={naKlik}
     >
       <HoryTras trasy={zavod.trasy} />
-      <span className="mrizka-nazev">{zavod.nazev}</span>
+      <span className="mrizka-nazev">{zalomitelny(zavod.nazev)}</span>
       <span className="mrizka-cisla">
         {nejdelsi && `${cislo(nejdelsi.km)}\u00a0km`}
         {nejdelsi && nejdelsi.hm !== null && `, ${nejdelsi.hm}\u00a0${t.jednotkaHm}`}
