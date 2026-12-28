@@ -5,12 +5,12 @@ import { Logo } from "./Logo";
 const JAZYKY: Jazyk[] = ["cs", "de", "it"];
 
 interface Props {
-  stranka: "kalendar" | "prihlasky";
+  stranka: "kalendar" | "prihlasky" | "ccs";
   /** Bez přepínače: stránka s přihláškami je jen německy. */
   jazyk?: { zvoleny: Jazyk; zmen: (novy: Jazyk) => void };
 }
 
-/** Horní řádek obou stránek: značka, dvě stránky, jazyk. */
+/** Horní řádek všech stránek: značka, menu, jazyk. */
 export function Hlavicka({ stranka, jazyk }: Props) {
   const t = useTexty();
   return (
@@ -19,16 +19,20 @@ export function Hlavicka({ stranka, jazyk }: Props) {
         <Logo />
         Roadbook
       </a>
-      {PRIHLASKY_ZAPNUTE && (
-        <nav className="stranky">
-          <a href="#" aria-current={stranka === "kalendar" ? "page" : undefined}>
-            {t.navKalendar}
-          </a>
+      <nav className="stranky">
+        <a href="#" aria-current={stranka === "kalendar" ? "page" : undefined}>
+          {t.navKalendar}
+        </a>
+        {PRIHLASKY_ZAPNUTE && (
           <a href="#mitfahren" aria-current={stranka === "prihlasky" ? "page" : undefined}>
-            {t.navPrihlasky}
+            <span className="dlouze">{t.navPrihlasky}</span>
+            <span className="kratce">{t.navPrihlaskyKratce}</span>
           </a>
-        </nav>
-      )}
+        )}
+        <a href="#ccs" aria-current={stranka === "ccs" ? "page" : undefined}>
+          CCS
+        </a>
+      </nav>
       {jazyk && (
         <div className="jazyky" role="group" aria-label={t.vyberJazyka}>
           {JAZYKY.map((j) => (

@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Zavod, Zeme } from "./types";
+import { CCS } from "./data/ccs";
 import { ZAVODY } from "./data/zavody";
-import { dniDo, klicMesice, kratkyNazev, poMesicich, porovnejZavody, poVikendech } from "./ui";
+import {
+  dniDo,
+  kratkyNazev,
+  poMesicich,
+  porovnejZavody,
+  poVikendech,
+  sezonaZavodu,
+} from "./ui";
 import { mesiceOsy } from "./pohori";
 import { posunNa, skocNa, useSiroky } from "./rozmery";
 import { dnesniDatum, jeBudouci } from "./prihlasky";
@@ -24,15 +32,23 @@ import { Sloupec, doSloupce } from "./components/Sloupec";
 import { Stupne } from "./components/Stupne";
 import { Vlajka } from "./components/Vlajka";
 
+/* Kalendář a CCS jsou tatáž stránka: CCS jen ukazuje závody pro náš tým. */
+const NABIDKA = {
+  kalendar: ZAVODY,
+  ccs: ZAVODY.filter((z) => CCS.includes(z.id)),
+};
+
 /* Sezóny se berou z dat; nová přibude sama s prvním závodem dalšího roku. */
-const SEZONY = [...new Set(ZAVODY.map((z) => klicMesice(z).slice(0, 4)))].sort();
+function sezonyZavodu(zavody: Zavod[]): string[] {
+  return [...new Set(zavody.map(sezonaZavodu))].sort();
+}
 
 /* Po otevření se ukáže sezóna nejbližšího závodu, který se teprve pojede;
    když už žádný není, poslední sezóna. */
-function vychoziSezona(): string {
+function vychoziSezona(zavody: Zavod[]): string {
   const dnes = dnesniDatum();
-  const dalsi = ZAVODY.filter((z) => jeBudouci(z, dnes)).sort(porovnejZavody)[0];
-  return dalsi ? klicMesice(dalsi).slice(0, 4) : SEZONY[SEZONY.length - 1];
+  const dalsi = zavody.filter((z) => jeBudouci(z, dnes)).sort(porovnejZavody)[0];
+  return dalsi ? sezonaZavodu(dalsi) : sezonyZavodu(zavody).slice(-1)[0];
 }
 
 /* Nejbližší závod s pevným termínem od dneška. */
@@ -41,63 +57,77 @@ function nejblizsiZavod(zavody: Zavod[]): Zavod | undefined {
   return zavody.filter((z) => z.datum !== null && z.datum >= dnes).sort(porovnejZavody)[0];
 }
 
-/* Sdílení závodu přes hash: #zavod/<id>. Bez routovací knihovny. */
-function zavodZHash(): Zavod | null {
-  const shoda = window.location.hash.match(/^#zavod\/(.+)$/);
-  if (!shoda) return null;
-  const id = decodeURIComponent(shoda[1]);
-  return ZAVODY.find((z) => z.id === id) ?? null;
-}
-
-const ZAVOD_Z_URL = zavodZHash();
-
-/* Vedlejší stránka s přihláškami: #mitfahren, #mitfahren/<id závodu>,
-   nebo osobní odkaz #mitfahren/ich/<klíč>. */
+/* Stránky podle hashe, bez routovací knihovny:
+   kalendář (prázdný hash, #zavod/<id> v něm otevře závod),
+   CCS (#ccs, #ccs/<id>)
+   a přihlášky (#mitfahren, #mitfahren/<id závodu> nebo osobní odkaz
+   #mitfahren/ich/<klíč>). */
 type Stranka =
-  | { typ: "kalendar" }
+  | { typ: keyof typeof NABIDKA; zavod: Zavod | null }
   | { typ: "prihlasky"; zavod: string | null; klic: string | null };
 
 function strankaZHash(): Stranka {
-  const shoda = window.location.hash.match(/^#mitfahren(?:\/(.+))?$/);
-  if (!shoda) return { typ: "kalendar" };
-  const cesta = shoda[1] ? decodeURIComponent(shoda[1]) : "";
-  if (cesta.startsWith("ich/")) return { typ: "prihlasky", zavod: null, klic: cesta.slice(4) };
-  return { typ: "prihlasky", zavod: cesta || null, klic: null };
+  const shoda = window.location.hash.match(/^#(zavod|ccs|mitfahren)(?:\/(.*))?$/i);
+  const cast = shoda?.[1].toLowerCase();
+  const cesta = decodeURIComponent(shoda?.[2] ?? "");
+  if (cast === "mitfahren") {
+    if (cesta.startsWith("ich/")) return { typ: "prihlasky", zavod: null, klic: cesta.slice(4) };
+    return { typ: "prihlasky", zavod: cesta || null, klic: null };
+  }
+  const typ = cast === "ccs" ? "ccs" : "kalendar";
+  return { typ, zavod: NABIDKA[typ].find((z) => z.id === cesta) ?? null };
+}
+
+const STRANKA_Z_URL = strankaZHash();
+
+/* Co má člověk zvolené. Kalendář a CCS si to pamatují každý zvlášť. */
+function useVolby(typ: keyof typeof NABIDKA) {
+  const zUrl = STRANKA_Z_URL.typ === typ ? STRANKA_Z_URL.zavod : null;
+  const [sezona, setSezona] = useState(() =>
+    zUrl ? sezonaZavodu(zUrl) : vychoziSezona(NABIDKA[typ]),
+  );
+  const [zeme, setZeme] = useState<Zeme | "vse">("vse");
+  const [pohled, setPohled] = useState<"seznam" | "kalendar">("seznam");
+  const [otevreny, setOtevreny] = useState<string | null>(zUrl?.id ?? null);
+  return { sezona, setSezona, zeme, setZeme, pohled, setPohled, otevreny, setOtevreny };
 }
 
 export default function App() {
   const [stranka, setStranka] = useState<Stranka>(strankaZHash);
   const [jazyk, setJazyk] = useState<Jazyk>(vychoziJazyk);
-  const [sezona, setSezona] = useState(() =>
-    ZAVOD_Z_URL ? klicMesice(ZAVOD_Z_URL).slice(0, 4) : vychoziSezona(),
-  );
-  const [zeme, setZeme] = useState<Zeme | "vse">("vse");
-  const [pohled, setPohled] = useState<"seznam" | "kalendar">("seznam");
-  const [otevreny, setOtevreny] = useState<string | null>(ZAVOD_Z_URL?.id ?? null);
+  const volby = { kalendar: useVolby("kalendar"), ccs: useVolby("ccs") };
   const siroky = useSiroky();
+
+  const naCcs = stranka.typ === "ccs";
+  const nabidka = naCcs ? NABIDKA.ccs : NABIDKA.kalendar;
+  const { sezona, setSezona, zeme, setZeme, pohled, setPohled, otevreny, setOtevreny } =
+    naCcs ? volby.ccs : volby.kalendar;
 
   const t = TEXTY[jazyk];
   const dnes = dnesniDatum();
 
   useEffect(() => {
-    if (ZAVOD_Z_URL) skocNa(`zavod-${ZAVOD_Z_URL.id}`);
+    if (STRANKA_Z_URL.typ !== "prihlasky" && STRANKA_Z_URL.zavod) {
+      skocNa(`zavod-${STRANKA_Z_URL.zavod.id}`);
+    }
   }, []);
 
   /* Změna hashe (odkaz, tlačítko Zpět, ručně vložená adresa) přepne stránku,
-     případně otevře závod z #zavod/<id>. */
+     případně na ní otevře závod. */
   useEffect(() => {
     function priZmeneHashe() {
       const nova = strankaZHash();
       setStranka(nova);
-      const zavod = nova.typ === "kalendar" ? zavodZHash() : null;
-      if (zavod) {
-        setSezona(klicMesice(zavod).slice(0, 4));
-        setZeme("vse");
-        setPohled("seznam");
-        setOtevreny(zavod.id);
-        requestAnimationFrame(() => posunNa(`zavod-${zavod.id}`));
-      } else if (nova.typ === "kalendar" || !nova.zavod) {
+      if (!nova.zavod) {
         window.scrollTo(0, 0);
+      } else if (nova.typ !== "prihlasky") {
+        const { id } = nova.zavod;
+        const cil = volby[nova.typ];
+        cil.setSezona(sezonaZavodu(nova.zavod));
+        cil.setZeme("vse");
+        cil.setPohled("seznam");
+        cil.setOtevreny(id);
+        requestAnimationFrame(() => posunNa(`zavod-${id}`));
       }
     }
     // odkaz na závod, který už v adrese je, změnu nevyvolá, ale posunout se má
@@ -117,15 +147,20 @@ export default function App() {
     // stránka s přihláškami je jen německy
     const naPrihlaskach = stranka.typ === "prihlasky";
     document.documentElement.lang = naPrihlaskach ? "de" : t.htmlLang;
-    document.title = naPrihlaskach ? "Roadbook: Wer fährt mit?" : t.titulekStranky;
-  }, [t, stranka]);
+    document.title = naPrihlaskach
+      ? "Roadbook: Wer fährt mit?"
+      : naCcs
+        ? t.titulekCcs
+        : t.titulekStranky;
+  }, [t, stranka, naCcs]);
 
   const vSezone = useMemo(
     () =>
-      ZAVODY.filter((z) => klicMesice(z).startsWith(sezona))
+      nabidka
+        .filter((z) => sezonaZavodu(z) === sezona)
         .map((z) => lokalizujZavod(z, jazyk))
         .sort(porovnejZavody),
-    [sezona, jazyk],
+    [nabidka, sezona, jazyk],
   );
   const vybrane = useMemo(
     () => vSezone.filter((z) => zeme === "vse" || z.zeme === zeme),
@@ -157,17 +192,19 @@ export default function App() {
     ulozJazyk(novy);
   }
 
+  const odkaz = (id: string) => (naCcs ? `#ccs/${id}` : `#zavod/${id}`);
+
   function otevri(id: string | null) {
     setOtevreny(id);
     const zaklad = window.location.pathname + window.location.search;
-    window.history.replaceState(null, "", id ? `${zaklad}#zavod/${id}` : zaklad);
+    window.history.replaceState(null, "", zaklad + (id ? odkaz(id) : naCcs ? "#ccs" : ""));
   }
 
   function zmenSezonu(nova: string) {
     if (nova === sezona) return;
     setSezona(nova);
     otevri(null);
-    const maZemi = ZAVODY.some((z) => klicMesice(z).startsWith(nova) && z.zeme === zeme);
+    const maZemi = nabidka.some((z) => sezonaZavodu(z) === nova && z.zeme === zeme);
     if (!maZemi) setZeme("vse");
   }
 
@@ -175,38 +212,47 @@ export default function App() {
     return <Prihlasky cil={stranka} />;
   }
 
-  const dalsi = nejblizsiZavod(ZAVODY);
+  const dalsi = nejblizsiZavod(nabidka);
+  const sezony = sezonyZavodu(nabidka);
 
   return (
     <TextyContext.Provider value={t}>
       <Pohori
-        key={sezona}
+        key={`${stranka.typ} ${sezona}`}
         zavody={vSezone}
         mesice={osa}
         dnes={dnes}
         vybrany={vybrany?.id ?? null}
         vzhled={vzhled}
         popisek={popisek}
-        odkaz={(z) => `#zavod/${z.id}`}
+        odkaz={(z) => odkaz(z.id)}
       >
-        <Hlavicka stranka="kalendar" jazyk={{ zvoleny: jazyk, zmen: zmenJazyk }} />
-        <div className="titul">
-          <h1 data-prekazka>{t.nadpis}</h1>
+        <Hlavicka stranka={stranka.typ} jazyk={{ zvoleny: jazyk, zmen: zmenJazyk }} />
+        <div className={"titul" + (naCcs ? " titul--kratky" : "")}>
+          <h1 data-prekazka>{naCcs ? t.nadpisCcs : t.nadpis}</h1>
+          {naCcs && (
+            <div className="uvod" data-prekazka>
+              <p>{t.vyberCcs}</p>
+              <p>{t.navod}</p>
+            </div>
+          )}
           <div className="sezony" role="group" aria-label={t.vyberSezony} data-prekazka>
-            {SEZONY.map((s) => (
-              <button key={s} aria-pressed={sezona === s} onClick={() => zmenSezonu(s)}>
-                {s}
-              </button>
-            ))}
+            {sezony.length > 1
+              ? sezony.map((s) => (
+                  <button key={s} aria-pressed={sezona === s} onClick={() => zmenSezonu(s)}>
+                    {s}
+                  </button>
+                ))
+              : sezona}
           </div>
         </div>
         <div className="uvod">
-          <p data-prekazka>{t.navod}</p>
+          {!naCcs && <p data-prekazka>{t.navod}</p>}
           <Stupne />
           {dalsi?.datum && (
             <p data-prekazka>
               {t.nejblizsi}{" "}
-              <a href={`#zavod/${dalsi.id}`}>{lokalizujZavod(dalsi, jazyk).nazev}</a>,{" "}
+              <a href={odkaz(dalsi.id)}>{lokalizujZavod(dalsi, jazyk).nazev}</a>,{" "}
               {t.zaDni(dniDo(dalsi.datum, dnes))}
             </p>
           )}
@@ -297,7 +343,7 @@ export default function App() {
           )}
 
           <footer className="paticka">
-            <p>{t.rozsah}</p>
+            <p>{naCcs ? t.rozsahCcs : t.rozsah}</p>
             <p>{t.stupne}</p>
             <p>{t.poznamka}</p>
           </footer>

@@ -12,11 +12,16 @@ export interface Texty {
   htmlLang: string;
   titulekStranky: string;
   nadpis: string;
+  titulekCcs: string;     // stránka #ccs: titulek, nadpis, výběr a patička
+  nadpisCcs: string;
+  vyberCcs: string;
+  rozsahCcs: string;
   navod: string;          // jak číst hory v hlavičce
   nejblizsi: string;
   zaDni: (dni: number) => string;
   navKalendar: string;
   navPrihlasky: string;
+  navPrihlaskyKratce: string;  // na mobilu, ať se menu vejde na jeden řádek
   vyberJazyka: string;
   vyberSezony: string;
   vyberZeme: string;
@@ -62,6 +67,10 @@ const CS: Texty = {
   htmlLang: "cs",
   titulekStranky: "Roadbook: silniční maratony střední Evropy",
   nadpis: "Silniční maratony střední Evropy",
+  titulekCcs: "Roadbook: závody CCS",
+  nadpisCcs: "Závody CCS",
+  vyberCcs: "Jen závody, které bychom mohli jet s naším týmem.",
+  rozsahCcs: "Tady jsou jen závody pro náš tým. Všechny ostatní najdeš v kalendáři.",
   navod:
     "Každá hora je jeden závod: čím širší, tím delší, čím vyšší, tím víc " +
     "výškových metrů.",
@@ -70,6 +79,7 @@ const CS: Texty = {
     n === 0 ? "dnes" : n === 1 ? "zítra" : `za\u00a0${n}\u00a0${n >= 2 && n <= 4 ? "dny" : "dní"}`,
   navKalendar: "Kalendář",
   navPrihlasky: "Kdo jede? (německy)",
+  navPrihlaskyKratce: "Kdo jede? (DE)",
   vyberJazyka: "Jazyk",
   vyberSezony: "Sezóna",
   vyberZeme: "Země",
@@ -145,6 +155,10 @@ const DE: Texty = {
   htmlLang: "de",
   titulekStranky: "Roadbook: Radmarathons in Mitteleuropa",
   nadpis: "Radmarathons in Mitteleuropa",
+  titulekCcs: "Roadbook: CCS-Rennen",
+  nadpisCcs: "CCS-Rennen",
+  vyberCcs: "Nur Rennen, die wir mit unserem Team fahren könnten.",
+  rozsahCcs: "Hier stehen nur die Rennen für unser Team. Alle anderen stehen im Kalender.",
   navod:
     "Jeder Berg ist ein Rennen: je breiter, desto länger, je höher, desto " +
     "mehr Höhenmeter.",
@@ -152,6 +166,7 @@ const DE: Texty = {
   zaDni: (n) => (n === 0 ? "heute" : n === 1 ? "morgen" : `in\u00a0${n}\u00a0Tagen`),
   navKalendar: "Kalender",
   navPrihlasky: "Wer fährt mit?",
+  navPrihlaskyKratce: "Wer fährt mit?",
   vyberJazyka: "Sprache",
   vyberSezony: "Saison",
   vyberZeme: "Land",
@@ -227,6 +242,10 @@ const IT: Texty = {
   htmlLang: "it",
   titulekStranky: "Roadbook: granfondo dell'Europa centrale",
   nadpis: "Granfondo dell'Europa centrale",
+  titulekCcs: "Roadbook: gare CCS",
+  nadpisCcs: "Gare CCS",
+  vyberCcs: "Solo gare che potremmo correre con la nostra squadra.",
+  rozsahCcs: "Qui ci sono solo le gare per la nostra squadra. Tutte le altre sono nel calendario.",
   navod:
     "Ogni montagna è una gara: più è larga, più è lunga; più è alta, più " +
     "dislivello c'è.",
@@ -234,6 +253,7 @@ const IT: Texty = {
   zaDni: (n) => (n === 0 ? "oggi" : n === 1 ? "domani" : `tra\u00a0${n}\u00a0giorni`),
   navKalendar: "Calendario",
   navPrihlasky: "Chi partecipa? (in tedesco)",
+  navPrihlaskyKratce: "Chi partecipa? (DE)",
   vyberJazyka: "Lingua",
   vyberSezony: "Stagione",
   vyberZeme: "Paese",

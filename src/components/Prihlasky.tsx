@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Zavod } from "../types";
 import { ZAVODY } from "../data/zavody";
-import { klicMesice, kratkyNazev, poMesicich, porovnejZavody, poVikendech } from "../ui";
+import { kratkyNazev, poMesicich, porovnejZavody, poVikendech, sezonaZavodu } from "../ui";
 import { TEXTY, TextyContext, lokalizujZavod } from "../i18n";
 import { mesiceOsy } from "../pohori";
 import { posunNa, skocNa, useSiroky } from "../rozmery";
@@ -79,8 +79,6 @@ interface Clovek extends Prihlaska {
 type Hlaseni =
   | { typ: "ulozeno"; stav: StavOsoby; klic: string | null; nova: boolean }
   | { typ: "smazano" };
-
-const sezonaZavodu = (z: Zavod) => klicMesice(z).slice(0, 4);
 
 export function Prihlasky({ cil }: { cil: { zavod: string | null; klic: string | null } }) {
   const siroky = useSiroky();
@@ -337,7 +335,7 @@ export function Prihlasky({ cil }: { cil: { zavod: string | null; klic: string |
         odkaz={(z) => `#mitfahren/${z.id}`}
       >
         <Hlavicka stranka="prihlasky" />
-        <div className="titul titul--prihlasky">
+        <div className="titul titul--kratky">
           <h1 data-prekazka>Wer fährt mit?</h1>
           <div className="uvod" data-prekazka>
             <p>

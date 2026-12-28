@@ -174,9 +174,19 @@ export function zkontrolujZavody(zavody: Zavod[]): KontrolaZavodu[] {
   return kontroly;
 }
 
+/** Zkontroluje výběr pro stránku CCS: překlep v id by závod potichu vynechal. */
+export function zkontrolujCcs(ccs: string[], zavody: Zavod[]): string[] {
+  return ccs.flatMap((id, i) => {
+    if (!zavody.some((z) => z.id === id)) return [`"${id}" není id žádného závodu`];
+    return ccs.indexOf(id) < i ? [`"${id}" se opakuje`] : [];
+  });
+}
+
 /** Vypíše do konzole chyby tvaru a přehled nedoplněných rozšířených polí. */
-export function vypisKontrolu(zavody: Zavod[]): KontrolaZavodu[] {
+export function vypisKontrolu(zavody: Zavod[], ccs: string[]): KontrolaZavodu[] {
   const kontroly = zkontrolujZavody(zavody);
+
+  for (const chyba of zkontrolujCcs(ccs, zavody)) console.warn(`Výběr CCS: ${chyba}`);
 
   const svadne = kontroly.filter((k) => k.chyby.length > 0);
   if (svadne.length > 0) {

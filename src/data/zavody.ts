@@ -1,5 +1,6 @@
 import type { Zavod } from "../types";
 import { vypisKontrolu } from "../validace";
+import { CCS } from "./ccs";
 
 /* ═══════════════════════════════════════════════════════════════════
    DATA — tohle je jediný soubor, který se pravidelně edituje.
@@ -1089,5 +1090,5 @@ export const ZAVODY: Zavod[] = [
 /* Kontrola dat běží jen ve vývoji — v produkčním buildu je podmínka
    staticky nepravdivá, takže se validace do bundlu nezabalí. */
 if (import.meta.env.DEV) {
-  vypisKontrolu(ZAVODY);
+  vypisKontrolu(ZAVODY, CCS);
 }

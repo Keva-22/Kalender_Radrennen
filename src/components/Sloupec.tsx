@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTexty } from "../i18n";
 
-/* Sloupec s vybraným závodem vedle seznamu, na obou stránkách stejný. */
+/* Sloupec s vybraným závodem vedle seznamu, na všech stránkách stejný. */
 
 interface Props {
   /** Mění se s obsahem: nový obsah začíná vždycky nahoře. */

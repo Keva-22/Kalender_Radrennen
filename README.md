@@ -5,7 +5,9 @@ Slovensko a Itálie a vybrané závody v Chorvatsku. Převážně hromadné star
 časovky jsou v seznamu označené. Každý řádek nese kilometry, převýšení
 a profil trati — bez prokliku. Nad seznamem je celá sezóna jako pohoří:
 každý závod je hora, šířka jsou kilometry a výška převýšení. Rozhraní je
-česky, německy a italsky.
+česky, německy a italsky. Vedle kalendáře má web ještě dvě stránky: „Wer fährt
+mit?" s [přihláškami](#přihlášky-wer-fährt-mit) a [CCS](#ccs-závody-pro-náš-tým)
+s výběrem závodů pro náš tým.
 
 Stack: Vite + React + TypeScript, deploy na GitHub Pages. Žádný backend —
 všechna data o závodech žijí v jednom typovaném souboru `src/data/zavody.ts`.
@@ -80,6 +82,16 @@ nebo cena jsou horší než chybějící údaj.
 | `ok`      | termín pochází z oficiálního webu závodu |
 | `check`   | termín je z cizího kalendáře a je potřeba ho ověřit u pořadatele |
 | `tbc`     | termín zatím nevyhlášen (`datum: null` + vyplněný `odhadMesic`) |
+
+## CCS: závody pro náš tým
+
+Stránka `#ccs` je stejná jako kalendář, jen ukazuje pouze závody, které by mohl
+jet náš tým. Které to jsou, říká seznam `id` v `src/data/ccs.ts`: závod přidáš
+připsáním řádku a vyřadíš smazáním. V kalendáři zůstávají vždycky všechny.
+Odkaz rovnou na jeden závod má tvar `#ccs/<id závodu>`.
+
+Každá sezóna má nová `id` (`mondsee-2028`), takže závody dalšího roku se do CCS
+vybírají znovu, samy se tam nedostanou.
 
 ## Rozšířená volitelná pole
 
@@ -284,7 +296,8 @@ Adresa `/exec` zůstane stejná, na webu není potřeba nic měnit.
 
 `src/validace.ts` kontroluje to, co typový systém neuhlídá: formát data,
 rozsahy čísel, tvar URL, opakovaná `id`, povinný `odhadMesic` u závodů
-bez termínu a u `de.trasy` stejný počet názvů jako tras. Zároveň hlásí,
+bez termínu a u `de.trasy` stejný počet názvů jako tras. U výběru pro CCS
+hlásí `id`, které žádný závod nemá nebo které se opakuje. Zároveň vypíše,
 která rozšířená pole ještě nejsou doplněná.
 
 Spouští se automaticky při `npm run dev` a vypisuje do konzole prohlížeče.

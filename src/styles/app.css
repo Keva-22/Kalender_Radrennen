@@ -214,7 +214,9 @@ small {
 
 .stranky {
   display: flex;
-  gap: 26px;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  white-space: nowrap;
 }
 
 .stranky a,
@@ -280,22 +282,22 @@ small {
 }
 
 /* krátký nadpis nechá vedle sebe místo pro úvodní text */
-.titul--prihlasky {
+.titul--kratky {
   align-items: flex-start;
 }
 
-.titul--prihlasky .uvod {
+.titul--kratky .uvod {
   flex: 0 1 440px;
   max-width: none;
   margin-right: auto;
   padding-top: 10px;
 }
 
-.titul--prihlasky .uvod p {
+.titul--kratky .uvod p {
   max-width: none;
 }
 
-.titul--prihlasky .uvod p + p {
+.titul--kratky .uvod p + p {
   margin-top: 8px;
 }
 
@@ -1198,10 +1200,12 @@ small {
 
 @media (max-width: 1040px) {
   .filtr { column-gap: 16px; }
-  .titul--prihlasky { align-items: baseline; }
-  .titul--prihlasky .uvod { order: 3; flex-basis: 100%; }
-  .zeme-dlouze { display: none; }
-  .zeme-kratce { display: inline; }
+  .titul--kratky { align-items: baseline; }
+  .titul--kratky .uvod { order: 3; flex-basis: 100%; }
+  .zeme-dlouze,
+  .jazyky .dlouze { display: none; }
+  .zeme-kratce,
+  .jazyky .kratce { display: inline; }
 }
 
 @media (max-width: 759px) {
@@ -1213,7 +1217,7 @@ small {
   .kratce { display: inline; }
 
   .hlavicka { padding-top: 12px; gap: 2px 18px; flex-wrap: wrap; }
-  .stranky { order: 3; width: 100%; gap: 22px; }
+  .stranky { order: 3; width: 100%; column-gap: 18px; }
   .jazyky { gap: 14px; margin-left: 0; }
 
   .titul h1 { font-size: clamp(44px, 14.2vw, 64px); }

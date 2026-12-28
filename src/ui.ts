@@ -143,6 +143,11 @@ export function klicMesice(zavod: Zavod): string {
   return zavod.datum ? zavod.datum.slice(0, 7) : (zavod.odhadMesic ?? "");
 }
 
+/** Rok, do jehož sezóny závod patří. */
+export function sezonaZavodu(zavod: Zavod): string {
+  return klicMesice(zavod).slice(0, 4);
+}
+
 /** Řazení podle měsíce a data; závody bez termínu jdou na konec svého měsíce. */
 export function porovnejZavody(a: Zavod, b: Zavod): number {
   const ka = klicMesice(a);

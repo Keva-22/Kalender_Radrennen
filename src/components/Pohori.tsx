@@ -12,7 +12,7 @@ import {
 } from "../pohori";
 import { Logo } from "./Logo";
 
-/* Hlavička obou stránek: celá sezóna jako pohoří. Hory stojí na silnici
+/* Hlavička všech stránek: celá sezóna jako pohoří. Hory stojí na silnici
    s měsíci (components/Silnice.tsx), která navazuje hned pod nimi.
 
    Je to obrázková zkratka k seznamu pod ním. Kdo chodí klávesnicí nebo se
