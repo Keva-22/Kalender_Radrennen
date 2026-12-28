@@ -109,26 +109,12 @@ small {
   flex-shrink: 0;
 }
 
-/* vlajky z přechodů */
+/* kresby vlajek jsou v components/Vlajka.tsx */
 .vlajka {
   display: inline-block;
   flex-shrink: 0;
-  width: 18px;
-  height: 12px;
   margin-right: 7px;
   box-shadow: 0 0 0 1px rgb(6 42 48 / 0.18);
-}
-
-.vlajka--AT { background: linear-gradient(#c8102e 33.4%, #fff 33.4% 66.6%, #c8102e 66.6%); }
-.vlajka--DE { background: linear-gradient(#000 33.4%, #dd0000 33.4% 66.6%, #ffce00 66.6%); }
-.vlajka--IT { background: linear-gradient(90deg, #009246 33.4%, #fff 33.4% 66.6%, #ce2b37 66.6%); }
-.vlajka--HR { background: linear-gradient(#ff0000 33.4%, #fff 33.4% 66.6%, #171796 66.6%); }
-.vlajka--SK { background: linear-gradient(#fff 33.4%, #0b4ea2 33.4% 66.6%, #ee1c25 66.6%); }
-.vlajka--CZ {
-  background:
-    linear-gradient(to top right, #11457e 50%, transparent 50.5%) 0 100% / 50% 50% no-repeat,
-    linear-gradient(to bottom right, #11457e 50%, transparent 50.5%) 0 0 / 50% 50% no-repeat,
-    linear-gradient(#fff 50%, #d7141a 50%);
 }
 
 /* dopravní značka „Zákaz vjezdu všech vozidel": závod má silnici pro sebe */
